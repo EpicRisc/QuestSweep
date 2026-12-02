@@ -159,6 +159,8 @@ local function build()
     hero.goal:SetPoint("TOPLEFT", hero.bigLabel, "BOTTOMLEFT", 0, -3)
     hero.goal:SetWidth(176)
     hero.goal:SetJustifyH("LEFT")
+    hero.goal:SetWordWrap(true)
+    hero.goal:SetMaxLines(2)
 
     hero.mid = CreateFrame("Frame", nil, hero)
     hero.mid:SetPoint("TOPLEFT", 200, -16)
@@ -398,7 +400,7 @@ function Wn.Render()
     hero.big:SetTextColor(c[1], c[2], c[3])
     local after = result.slotsUsed - result.freeing
     hero.goal:SetText(result.slotsUsed == 0 and L["Your bags are free of quest items."]
-        or string.format(L["After the plan: %d left (quests in progress)"], math.max(0, after)))
+        or string.format(L["Then %d left (quests in progress)"], math.max(0, after)))
 
     local fraction, start, now = Q.Plan.Progress()
     hero.runText:SetText(start > 0 and string.format(L["This run: %d of %d slots freed"], start - now, start) or L["This run: nothing to free"])

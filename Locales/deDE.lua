@@ -341,7 +341,7 @@ Q.AddLocale("deDE", {
     ["Finish them to free their items."] = "Schließ sie ab, um ihre Gegenstände loszuwerden.",
     ["%d quest items in your bags · %d in the bank"] = "%d Questgegenstände in den Taschen · %d in der Bank",
     ["Your bags are free of quest items."] = "Deine Taschen sind frei von Questgegenständen.",
-    ["After the plan: %d left (quests in progress)"] = "Nach dem Plan: noch %d (laufende Quests)",
+    ["Then %d left (quests in progress)"] = "Danach noch %d (laufende Quests)",
     ["This run: %d of %d slots freed"] = "Durchlauf: %d von %d Plätzen frei",
     ["This run: nothing to free"] = "Durchlauf: nichts freizumachen",
     ["Route: %s"] = "Route: %s",
