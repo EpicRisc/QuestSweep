@@ -4,6 +4,8 @@
 
 Clears your bags of quest items in one guided run. For **WoW: Forever**, as a plugin for **Daylight UI**.
 
+![The plan: what to delete, decide, start, hand in, bank and sell](docs/screenshots/plan.jpg)
+
 QuestSweep looks at every quest item in your bags and your bank and tells you what to do with it:
 
 | Advice | When |
@@ -17,6 +19,16 @@ QuestSweep looks at every quest item in your bags and your bank and tells you wh
 | **Delete** | The quest is done or closed to you. |
 
 Then it turns that into a plan, in order: delete, decide, start quests, route, bank, sell. The route runs past every quest giver, the bank and the auction house, with Shortest Path Forever or TomTom.
+
+![The route: bank, auction house, then every quest giver, nearest first](docs/screenshots/route.jpg)
+
+Every item, with the reason behind the advice. Items other players buy are sold, never deleted:
+
+![All items: a page of the Green Hills of Stranglethorn, to sell at the auction house](docs/screenshots/items.jpg)
+
+In Daylight UI's bags, the Categories view sorts quest items by what to do with them:
+
+![Bag categories: hand in, start or take, in progress, for the bank, sell, check, can go](docs/screenshots/bags.jpg)
 
 ## Safe by design
 
