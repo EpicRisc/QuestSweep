@@ -85,14 +85,14 @@ function V.Money(copper)
     return table.concat(out, " ")
 end
 
--- "2 h" for a time a price was seen, in Daylight UI's words when it has them.
+-- "2 h ago" for when a price was seen, in QuestSweep's words: Daylight UI's own
+-- would follow its language setting, not the sentence around it. Price stamps
+-- are the server's clock.
 function V.Ago(at)
-    local p = V.Prices()
-    if at and p and type(p.Ago) == "function" then
-        local ok, s = pcall(p.Ago, at)
-        if ok and type(s) == "string" and s ~= "" then return s end
-    end
-    return Q.Ago(at)
+    at = Q.Num(at)
+    if not at then return Q.Ago(nil) end
+    local now = (type(GetServerTime) == "function" and GetServerTime()) or time()
+    return Q.Ago(time() - (now - at))
 end
 
 -- Asks the open auction house for fresh prices. fn runs once when all answered.
