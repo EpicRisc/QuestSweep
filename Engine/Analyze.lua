@@ -1,0 +1,556 @@
+-- The decision for every quest item the player carries or banks: hand in,
+-- start, still needed, take the quest, bank, check, or delete, with the reason
+-- in plain words. Reads QuestieDB (Q.DB), the quest log (Q.State) and the bags
+-- (Q.Inv); touches no frame, so it can be tested on its own.
+
+local _, Q = ...
+if Q.off then return end
+local L = Q.L
+
+local A = {}
+Q.Analyze = A
+
+-- Lower wins when one item serves several quests.
+A.ORDER = { turnin = 1, start = 2, active = 3, accept = 4, bank = 5, sell = 6, review = 7, suggest = 8, delete = 9, keep = 10 }
+A.ACTIONS = { "turnin", "start", "active", "accept", "bank", "review", "suggest", "delete", "keep" }
+
+-- Item classes that count as quest items when a quest names them.
+local CLASS_QUEST, CLASS_KEY, CLASS_MISC, CLASS_RECIPE = 12, 13, 15, 9
+local CLASS_CONSUMABLE, CLASS_TRADE = 0, 7
+local BIND_QUEST = Enum and Enum.ItemBind and Enum.ItemBind.Quest or 4
+local AQ_WAR_EFFORT = -365
+
+A.result = nil
+
+----------------------------------------------------------------------------
+-- Quest status
+----------------------------------------------------------------------------
+
+local status = {}
+
+local function title(id)
+    local e = Q.State.log[id]
+    if e and e.title then return e.title end
+    local q = Q.DB.QuestInfo(id)
+    if q and q.name then return q.name end
+    local t = Q.Call("C_QuestLog", "GetTitleForQuestID", id)
+    if type(t) == "string" and t ~= "" then return t end
+    return string.format(L["Quest %d"], id)
+end
+A.Title = title
+
+local function list(v)
+    if type(v) == "number" then return { v } end
+    if type(v) == "table" then return v end
+    return {}
+end
+
+local questStatus
+
+-- Whether the quests before this one are done: "ok", "missing" (still doable) or "never".
+local function prerequisites(q, depth)
+    local missing, never = {}, false
+    for _, p in ipairs(list(q.preGroup)) do
+        if not Q.State.Done(p) then
+            local st = questStatus(p, depth + 1)
+            if st.state == "never" then never = true end
+            if st.state ~= "done" then missing[#missing + 1] = p end
+        end
+    end
+    local single = list(q.preSingle)
+    if #single > 0 then
+        local anyDone, anyDoable = false, false
+        for _, p in ipairs(single) do
+            if Q.State.Done(p) then anyDone = true break end
+            local st = questStatus(p, depth + 1)
+            if st.state == "done" then anyDone = true break end
+            if st.state ~= "never" then anyDoable = true end
+        end
+        if not anyDone then
+            if anyDoable then
+                for _, p in ipairs(single) do
+                    if questStatus(p, depth + 1).state ~= "never" then missing[#missing + 1] = p break end
+                end
+            else
+                never = true
+            end
+        end
+    end
+    if never then return "never", missing end
+    if #missing > 0 then return "missing", missing end
+    return "ok", missing
+end
+
+-- { id, state, title, level, grey, reqLevel, missing, why }
+-- state: ready, active, failed, done, repeat, open, level, locked, never, unknown
+questStatus = function(id, depth)
+    depth = depth or 0
+    local known = status[id]
+    if known then return known end
+    local q = Q.DB.QuestInfo(id)
+    local st = { id = id, info = q, level = q and q.level, reqLevel = q and q.reqLevel }
+    local e = Q.State.log[id]
+    if e then
+        st.state = e.failed and "failed" or (e.complete and "ready" or "active")
+        st.level = st.level or e.level
+    elseif Q.State.Done(id) then
+        st.state = (q and q.repeatable) and "repeat" or "done"
+    elseif not q then
+        st.state = "unknown"
+    else
+        local player = Q.State.player
+        local allowed, why = Q.DB.Allowed(q, player)
+        if not allowed then
+            st.state, st.why = "never", why
+        end
+        if not st.state then
+            for _, x in ipairs(list(q.exclusive)) do
+                if Q.State.Done(x) or Q.State.OnQuest(x) then st.state, st.why = "never", "exclusive" break end
+            end
+        end
+        if not st.state then
+            for _, x in ipairs(list(q.untilCompleted)) do
+                if Q.State.Done(x) then st.state, st.why = "never", "exclusive" break end
+            end
+        end
+        if not st.state and q.breadcrumbFor and (Q.State.Done(q.breadcrumbFor) or Q.State.OnQuest(q.breadcrumbFor)) then
+            st.state, st.why = "never", "breadcrumb"
+        end
+        if not st.state and q.nextInChain and q.nextInChain > 0 and Q.State.Done(q.nextInChain) then
+            st.state, st.why = "done", "chain"
+        end
+        if not st.state and q.parent and q.parent > 0 and Q.State.Done(q.parent) then
+            st.state, st.why = "done", "chain"
+        end
+        if not st.state and type(q.maxLevel) == "number" and q.maxLevel > 0 and (player.level or 1) > q.maxLevel then
+            st.state, st.why = "never", "maxlevel"
+        end
+        if not st.state and depth < 4 then
+            local pre, missing = prerequisites(q, depth)
+            if pre == "never" then
+                st.state, st.why = "never", "prereq"
+            elseif pre == "missing" then
+                st.state, st.missing = "locked", missing
+            end
+        end
+        if not st.state and type(q.reqLevel) == "number" and q.reqLevel > (player.level or 1) then
+            st.state = "level"
+        end
+        st.state = st.state or "open"
+    end
+    st.title = title(id)
+    st.repeatable = q and q.repeatable or false
+    st.warEffort = q and q.zone == AQ_WAR_EFFORT or false
+    st.grey = Q.State.Trivial(st.level)
+    -- A grey quest that leads on into a chain still worth doing is not grey.
+    if st.grey and q and q.nextInChain and q.nextInChain > 0 and depth < 3 then
+        local nextSt = questStatus(q.nextInChain, depth + 1)
+        if nextSt.state ~= "never" and nextSt.state ~= "done" and not nextSt.grey then st.grey = false end
+    end
+    status[id] = st
+    return st
+end
+A.QuestStatus = function(id) return questStatus(id, 0) end
+
+----------------------------------------------------------------------------
+-- One relation -> one action
+----------------------------------------------------------------------------
+
+local NEVER_WHY = {
+    race = L["your race can't take it"],
+    class = L["your class can't take it"],
+    exclusive = L["you took another quest instead"],
+    breadcrumb = L["you are past this lead-in quest"],
+    maxlevel = L["you are above its level"],
+    prereq = L["its earlier quest is closed to you"],
+}
+
+local function quoted(st) return "\"" .. st.title .. "\"" end
+
+-- rel: o s r b u x l w. Returns action, reason.
+local function decide(rel, st, ctx)
+    local s = st.state
+    local greyDelete = ctx.greyDelete
+    local carried = rel ~= "b"
+    if s == "ready" then
+        return "turnin", string.format(L["%s is complete - hand it in."], quoted(st))
+    elseif s == "active" then
+        if rel == "b" then
+            -- Only needed again if the quest is dropped: it can wait in the bank.
+            return "bank", string.format(L["Starts %s, which you are on. Bank it until that is done."], quoted(st))
+        end
+        if rel == "s" or rel == "r" or rel == "u" then
+            return "active", string.format(L["Used in %s, which you are on."], quoted(st))
+        end
+        return "active", string.format(L["Needed for %s."], quoted(st))
+    elseif s == "failed" then
+        return "active", string.format(L["%s failed - abandon it and take it again."], quoted(st))
+    elseif s == "open" or (s == "repeat" and (rel == "o" or rel == "x" or rel == "l" or rel == "b")) then
+        if st.grey and greyDelete and not st.repeatable then
+            return "suggest", string.format(L["%s is grey for you (level %d)."], quoted(st), st.level or 0)
+        end
+        if rel == "b" then
+            if s == "repeat" then return "start", string.format(L["Starts %s again (repeatable)."], quoted(st)) end
+            return "start", string.format(L["Starts %s."], quoted(st))
+        end
+        if s == "repeat" then
+            return "accept", string.format(L["%s can be done again: take it and hand this in."], quoted(st))
+        end
+        if carried and (rel == "s" or rel == "r" or rel == "u" or rel == "w") then
+            return "accept", string.format(L["Belongs to %s - take the quest."], quoted(st))
+        end
+        return "accept", string.format(L["Take %s - you already carry what it asks for."], quoted(st))
+    elseif s == "repeat" then
+        return "suggest", string.format(L["%s is done; keep it only to repeat that quest."], quoted(st))
+    elseif s == "level" then
+        return "bank", string.format(L["For %s from level %d."], quoted(st), st.reqLevel or 0)
+    elseif s == "locked" then
+        if st.grey and greyDelete then
+            return "suggest", string.format(L["%s is grey for you (level %d)."], quoted(st), st.level or 0)
+        end
+        local first = st.missing and st.missing[1]
+        if first then
+            return "bank", string.format(L["For %s, once %s is done."], quoted(st), "\"" .. title(first) .. "\"")
+        end
+        return "bank", string.format(L["For %s later."], quoted(st))
+    elseif s == "done" then
+        if st.why == "chain" then
+            return "delete", string.format(L["%s is behind you."], quoted(st))
+        end
+        return "delete", string.format(L["%s is done."], quoted(st))
+    elseif s == "never" then
+        return "delete", string.format(L["%s is closed to you: %s."], quoted(st), NEVER_WHY[st.why] or L["not available"])
+    end
+    return "review", string.format(L["QuestSweep doesn't know quest %d."], st.id)
+end
+
+----------------------------------------------------------------------------
+-- Which items count
+----------------------------------------------------------------------------
+
+local function inScope(r, facts, links, ctx)
+    if Q.Knowledge.never[r.id] then return false end
+    local class = facts.classID
+    if class == CLASS_QUEST then return true end
+    if facts.bindType == BIND_QUEST then return true end
+    if r.isQuestItem or r.starts then return true end
+    if not next(links) then return false end
+    if class == CLASS_KEY or class == CLASS_MISC or class == CLASS_RECIPE then return true end
+    if class == CLASS_TRADE or class == CLASS_CONSUMABLE then
+        if ctx.tradeGoods then return true end
+        -- A quest in the log asks for it: worth knowing, never otherwise.
+        for qid in pairs(links) do
+            if Q.State.log[qid] then return true end
+        end
+    end
+    return false
+end
+
+-- A count from quest text, where the log hasn't shown one: "Bringt ... 8 Trollaushärter".
+local function textCount(q, name)
+    if not (q and type(name) == "string" and #name >= 4) then return nil end
+    local text = type(q.text) == "table" and table.concat(q.text, " ") or q.text
+    if type(text) ~= "string" then return nil end
+    local stem = name:sub(1, math.max(4, math.floor(#name * 0.6))):gsub("([%^%$%(%)%%%.%[%]%*%+%-%?])", "%%%1")
+    local n = text:match("(%d+)%s+" .. stem)
+    return tonumber(n)
+end
+
+----------------------------------------------------------------------------
+-- The analysis
+----------------------------------------------------------------------------
+
+local function override(id)
+    local o = Q.char and Q.char.overrides and Q.char.overrides[id]
+    if o == "keep" or o == "bank" or o == "sell" or o == "delete" then return o end
+    return nil
+end
+
+local OVERRIDE_REASON = {
+    keep = L["You chose to keep it."],
+    bank = L["You chose to bank it."],
+    sell = L["You chose to sell it."],
+    delete = L["You chose to get rid of it."],
+}
+
+-- Why selling beats deleting, with the price when QuestSweep knows one.
+local function sellHint(venue, price)
+    if venue == "vendor" then
+        return string.format(L["A merchant pays %s each - sell it, don't delete it."], Q.Value.Money(price))
+    end
+    if price then
+        return string.format(L["Other players buy it (about %s each) - sell it at the auction house."], Q.Value.Money(price))
+    end
+    return L["Other players buy it - sell it at the auction house."]
+end
+
+local function analyzeItem(r, ctx)
+    local facts = Q.Inv.Info(r.id)
+    local name = facts.name
+    local links = Q.DB.ItemLinks(r.id)
+    -- The game's own word on starters and on what quests own.
+    if r.starts then
+        links[r.starts] = links[r.starts] or {}
+        links[r.starts].b = true
+    end
+    for qid in pairs(Q.State.owns[r.id] or {}) do
+        links[qid] = links[qid] or {}
+        links[qid].w = true
+    end
+    -- Objective lines in the log that name the item: exact counts, and a link to learn.
+    for _, o in ipairs(Q.State.QuestsNaming(name) or {}) do
+        links[o.quest] = links[o.quest] or {}
+        links[o.quest].l = true
+        if o.need and o.need > 0 then Q.State.Learn(r.id, o.quest, o.need) end
+    end
+    if not inScope(r, facts, links, ctx) then return nil end
+
+    local item = {
+        id = r.id, name = name, link = facts.link or r.link, icon = facts.icon or r.icon,
+        quality = facts.quality, classID = facts.classID, pending = facts.pending,
+        bags = r.bags, bank = r.bank, slots = r.slots, bankSlots = r.bankSlots,
+        stack = facts.stack or 1, links = {},
+    }
+    -- Pieces of a bigger item, and items for something other than a quest.
+    local piece = Q.Knowledge.pieces[r.id]
+    local use = Q.Knowledge.uses[r.id]
+
+    for qid, rels in pairs(links) do
+        local st = questStatus(qid, 0)
+        local best, bestWhy, bestRel
+        for rel in pairs(rels) do
+            local action, why = decide(rel, st, ctx)
+            if not best or A.ORDER[action] < A.ORDER[best] then best, bestWhy, bestRel = action, why, rel end
+        end
+        local obj = Q.State.Objective(qid, name)
+        local need = obj and obj.need or Q.State.KnownCount(qid, r.id)
+        local estimate = nil
+        if not need and (bestRel == "o" or bestRel == "x") then
+            estimate = textCount(st.info, name)
+        end
+        item.links[#item.links + 1] = {
+            quest = qid, rel = bestRel, rels = rels, status = st, action = best, why = bestWhy,
+            have = obj and obj.have, need = need, estimate = estimate,
+        }
+    end
+    table.sort(item.links, function(a, b)
+        if A.ORDER[a.action] ~= A.ORDER[b.action] then return A.ORDER[a.action] < A.ORDER[b.action] end
+        return a.quest < b.quest
+    end)
+
+    local top = item.links[1]
+    if top then
+        item.action, item.why, item.quest = top.action, top.why, top.quest
+        local have = item.bags + item.bank
+        if top.action == "active" and top.need and top.need > 0 then
+            item.why = item.why .. " " .. string.format(L["%d of %d."], math.min(have, top.need), top.need)
+        elseif top.action == "accept" and (top.need or top.estimate) then
+            local need = top.need or top.estimate
+            if have < need then
+                item.why = string.format(L["Take %s: you have %d of %s."], "\"" .. top.status.title .. "\"", have,
+                    top.need and tostring(need) or string.format(L["about %d"], need))
+            end
+        end
+    elseif r.starts then
+        item.action, item.why, item.quest = "review", L["The game says this starts a quest QuestSweep doesn't know."], r.starts
+    else
+        -- No quest QuestSweep knows asks for it. That is no proof it is junk: WoW Forever
+        -- adds quests the database doesn't have. Never deleted or sold on a guess: it
+        -- waits in the bank, where it is safe and out of the bags.
+        item.unknown = true
+        item.action = "bank"
+        if Q.DB.KnowsItem(r.id) then
+            item.why = L["No quest QuestSweep knows uses it - it may belong to one new in WoW Forever. Don't delete it: bank it."]
+        else
+            item.why = L["QuestSweep doesn't know this item - it may be new in WoW Forever. Don't delete it: bank it."]
+        end
+    end
+
+    if piece then
+        local whole = Q.Inv.items[piece.into]
+        local haveWhole = whole and (whole.bags + whole.bank) > 0
+        local wholeName = Q.Inv.Info(piece.into).name
+        local st = questStatus(piece.quest, 0)
+        local all = true
+        for pid, p in pairs(Q.Knowledge.pieces) do
+            if p.into == piece.into then
+                local pr = Q.Inv.items[pid]
+                if not (pr and pr.bags > 0) then all = false end
+            end
+        end
+        item.combine, item.unknown = nil, nil
+        if haveWhole then
+            item.action = "suggest"
+            item.why = string.format(L["You already hold %s; these pieces would only make another."], wholeName)
+        elseif st.state == "done" or st.state == "never" then
+            item.action = "delete"
+            item.why = string.format(L["A piece of %s, for a quest you can't do again."], wholeName)
+        elseif st.grey and ctx.greyDelete then
+            item.action = "suggest"
+            item.why = string.format(L["A piece of %s, for a quest that is grey for you."], wholeName)
+        elseif all then
+            item.action, item.combine = "start", true
+            item.why = string.format(L["Use it: the pieces make %s."], wholeName)
+        else
+            item.action = "bank"
+            item.why = string.format(L["A piece of %s - the other pieces are still missing."], wholeName)
+        end
+        item.quest = item.quest or piece.quest
+    elseif use and not top then
+        item.unknown = nil
+        local level = Q.State.player.level or 1
+        if level > use.level or (use.quest and Q.State.Done(use.quest)) then
+            item.action = "suggest"
+            item.why = use.note .. " " .. L["You are past it."]
+        else
+            item.action = "bank"
+            item.why = use.note
+        end
+    end
+
+    -- A key may still open a door after its quest: never deleted on QuestSweep's word alone.
+    if item.classID == CLASS_KEY and item.action == "delete" then
+        item.action = "suggest"
+        item.why = item.why .. " " .. L["Keys can still open doors - check before deleting."]
+    end
+
+    -- Worth money: sold, never deleted. Keys stay a choice of their own (they may open doors).
+    local venue, price = Q.Value.Venue(r, facts)
+    item.venue, item.price = venue, price
+    if ctx.sell and venue and item.classID ~= CLASS_KEY and (item.action == "delete" or item.action == "suggest") then
+        item.wasAction = item.action
+        item.action = "sell"
+        item.why = item.why .. " " .. sellHint(venue, price)
+    end
+    -- Not loaded yet: its worth is unknown, so nothing is deleted on a guess.
+    if facts.pending and (item.action == "delete" or item.action == "suggest") then
+        item.action = "review"
+        item.why = L["The game is still loading this item - one moment."]
+    end
+
+    -- Extra copies beyond what the quests still ask for.
+    if item.action == "start" and not item.combine then
+        local st = item.quest and questStatus(item.quest, 0)
+        if st and not st.repeatable and item.bags > 1 then
+            item.need = 1
+            item.surplus = item.bags - 1
+            item.bankSurplus = item.bank
+        elseif st and not st.repeatable and item.bags >= 1 then
+            item.need, item.surplus, item.bankSurplus = 1, 0, item.bank
+        end
+    elseif item.action == "turnin" or item.action == "active" or item.action == "accept" then
+        local total, known, future = 0, true, false
+        for _, l in ipairs(item.links) do
+            if l.action == "turnin" or l.action == "active" or l.action == "accept" then
+                if l.status.repeatable then known = false end
+                if l.need and l.need > 0 then total = total + l.need else known = false end
+            elseif l.action == "start" or l.action == "bank" or l.action == "review" then
+                future = true
+            end
+        end
+        if known and not future and total > 0 then
+            item.need = total
+            item.surplus = math.max(0, item.bags - total)
+            item.bankSurplus = item.bags >= total and item.bank or 0
+        end
+    end
+
+    -- Extra copies that are worth money go to the sell step, not the delete step.
+    if ctx.sell and venue and ((item.surplus or 0) > 0 or (item.bankSurplus or 0) > 0) then
+        item.surplusVenue = venue
+    end
+
+    local o = override(r.id)
+    if o then
+        item.suggested, item.suggestedWhy = item.action, item.why
+        item.action, item.why, item.override = o, OVERRIDE_REASON[o], true
+        item.surplus, item.bankSurplus, item.surplusVenue = nil, nil, nil
+        if o == "sell" then
+            item.venue = item.venue or "auction"
+            item.why = item.why .. " " .. sellHint(item.venue, item.price)
+        end
+    end
+    item.order = A.ORDER[item.action]
+    return item
+end
+
+-- Everything at once. Fires "Analyzed" with the result.
+function A.Run()
+    wipe(status)
+    local ctx = {
+        greyDelete = Q.Setting("greyDelete") ~= false,
+        sell = Q.Setting("sell") ~= false,
+        tradeGoods = Q.Setting("tradeGoods") == true,
+    }
+    local items, byId, quests = {}, {}, {}
+    local counts, bagCounts = {}, {}
+    local slotsUsed, freeing, inBags, pending = 0, 0, 0, false
+    for _, r in pairs(Q.Inv.items) do
+        local item = analyzeItem(r, ctx)
+        if item then
+            items[#items + 1] = item
+            byId[item.id] = item
+            counts[item.action] = (counts[item.action] or 0) + 1
+            if item.pending then pending = true end
+            if item.bags > 0 then
+                inBags = inBags + 1
+                bagCounts[item.action] = (bagCounts[item.action] or 0) + 1
+                slotsUsed = slotsUsed + #item.slots
+                if item.action ~= "active" and item.action ~= "keep" and item.action ~= "review" then
+                    freeing = freeing + #item.slots
+                end
+            end
+            for _, l in ipairs(item.links) do
+                local qe = quests[l.quest]
+                if not qe then
+                    qe = { id = l.quest, status = l.status, title = l.status.title, items = {} }
+                    quests[l.quest] = qe
+                end
+                qe.items[#qe.items + 1] = { item = item, link = l }
+            end
+        end
+    end
+    table.sort(items, function(a, b)
+        if a.order ~= b.order then return a.order < b.order end
+        local qa = a.quest and title(a.quest) or "~"
+        local qb = b.quest and title(b.quest) or "~"
+        if qa ~= qb then return qa < qb end
+        return (a.name or "") < (b.name or "")
+    end)
+    A.result = {
+        at = time and time() or 0,
+        items = items, byId = byId, quests = quests,
+        counts = counts, bagCounts = bagCounts,
+        inBags = inBags, slotsUsed = slotsUsed, freeing = freeing,
+        pending = pending,
+        bankAt = Q.Inv.bankAt, bankSource = Q.Inv.bankSource, bankLive = Q.Inv.bankLive,
+    }
+    return A.result
+end
+
+-- Short label and colour per action, shared by every view.
+A.LABEL = {
+    turnin = L["Hand in"],
+    start = L["Start quest"],
+    active = L["In progress"],
+    accept = L["Take quest"],
+    bank = L["To the bank"],
+    sell = L["Sell"],
+    review = L["Check"],
+    suggest = L["Can go"],
+    delete = L["Delete"],
+    keep = L["Kept"],
+}
+
+A.COLOR = {
+    turnin = { 1.00, 0.82, 0.25 },
+    start = { 1.00, 0.70, 0.20 },
+    active = { 0.40, 0.70, 1.00 },
+    accept = { 0.95, 0.85, 0.45 },
+    bank = { 0.30, 0.85, 0.75 },
+    sell = { 0.55, 0.88, 0.35 },
+    review = { 0.70, 0.70, 0.75 },
+    suggest = { 1.00, 0.55, 0.30 },
+    delete = { 1.00, 0.35, 0.35 },
+    keep = { 0.80, 0.72, 0.55 },
+}

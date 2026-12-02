@@ -1,0 +1,5 @@
+<Bindings>
+    <Binding name="QUESTSWEEP_TOGGLE" header="QUESTSWEEP" category="ADDONS">
+        QuestSweep_Toggle()
+    </Binding>
+</Bindings>

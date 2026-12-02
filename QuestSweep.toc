@@ -1,0 +1,42 @@
+## Interface: 16001
+## Title: QuestSweep (DaylightUI Plugin)
+## Notes: Clears your bags of quest items: what to hand in, start, bank, sell or delete, with a route to every quest NPC.
+## Notes-deDE: Räumt deine Taschen von Questgegenständen frei: was du abgibst, startest, einlagerst, verkaufst oder löschst – mit Route zu jedem Quest-NPC.
+## Author: EpicRisc
+## Version: 1.0.0
+## Dependencies: DaylightUI, QuestieDB
+## OptionalDeps: DaylightUI_Bags, DaylightUI_Quests, ShortestPathForever, TomTom, Questie, Syndicator
+## Category: DaylightUI Plugins
+## Group: QuestSweep
+## IconTexture: Interface\AddOns\QuestSweep\media\icon.png
+## SavedVariables: QuestSweepDB
+## SavedVariablesPerCharacter: QuestSweepCharDB
+## AddonCompartmentFunc: QuestSweep_OnCompartmentClick
+
+Locales\Locales.lua
+Locales\deDE.lua
+
+Core.lua
+
+Data\Provider.lua
+Data\Knowledge.lua
+
+Engine\State.lua
+Engine\Inventory.lua
+Engine\Value.lua
+Engine\Analyze.lua
+Engine\Plan.lua
+
+Actions\Nav.lua
+Actions\Actions.lua
+
+UI\Kit.lua
+UI\Confirm.lua
+UI\Rows.lua
+UI\Detail.lua
+UI\PlanView.lua
+UI\ListView.lua
+UI\Window.lua
+UI\Bags.lua
+UI\Hooks.lua
+UI\Options.lua

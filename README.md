@@ -1,0 +1,54 @@
+<img src="media/icon.png" width="96" align="right" alt="QuestSweep">
+
+# QuestSweep (DaylightUI Plugin)
+
+Clears your bags of quest items in one guided run. For **WoW: Forever**, as a plugin for **Daylight UI**.
+
+QuestSweep looks at every quest item in your bags and your bank and tells you what to do with it:
+
+| Advice | When |
+| --- | --- |
+| **Hand in** | The quest is complete. |
+| **Start quest / Take quest** | The item starts a quest, or a quest you can take asks for it. |
+| **In progress** | A quest in your log still needs it. |
+| **Bank** | You need it later (a higher level, a later quest in the chain), or QuestSweep doesn't know it. |
+| **Sell** | Other players buy it (auction house) or a merchant pays for it. |
+| **Check / Can go** | Grey quests and things you are past: QuestSweep suggests, you decide. |
+| **Delete** | The quest is done or closed to you. |
+
+Then it turns that into a plan, in order: delete, decide, start quests, route, bank, sell. The route runs past every quest giver, the bank and the auction house, with Shortest Path Forever or TomTom.
+
+## Safe by design
+
+- **Nothing is deleted on its own.** Every deletion is a click of yours, with a confirmation. The game allows one item per click.
+- **Unknown items are never deleted.** WoW: Forever adds quests the quest database may not have yet. An item no known quest uses goes to the bank.
+- **Nothing that is worth money is deleted.** It goes to the auction house or a merchant.
+- **Keys stay your call.** They may still open doors after their quest.
+
+## In Daylight UI
+
+- Bag categories for the Categories view: Quest: hand in, start, in progress, for the bank, sell, check, can go.
+- Marks on bag slots: automatic by default (a small dot in the Grid view only), or subtle, full or off.
+- Item tooltip lines, a quest menu entry, a data text and a bank helper.
+
+## Requirements
+
+- [Daylight UI](https://daylightui.com) (plugin API 1.18 or newer)
+- QuestieDB
+
+Optional: Daylight UI Bags, Shortest Path Forever, TomTom, Questie, Syndicator.
+
+## Use
+
+- `/qs` or `/questsweep`: open or close the window
+- `/qs items`: the item list
+- `/qs route`: start the route
+- `/qs reset`: forget your choices (keep / bank / sell / delete)
+
+A key binding is in the game's key bindings. Settings: Daylight UI options, QuestSweep.
+
+Languages: English, German.
+
+## Deutsch
+
+QuestSweep räumt deine Taschen von Questgegenständen frei: was du abgibst, startest, einlagerst, verkaufst oder löschst, mit Route zu jedem Quest-NPC. Gelöscht wird nur auf deinen Klick. Unbekannte Gegenstände und alles, was Geld bringt, schlägt QuestSweep nie zum Löschen vor. Befehl: `/qs`.

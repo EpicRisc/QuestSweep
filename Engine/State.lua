@@ -1,0 +1,287 @@
+-- What the game says about the player and their quests: level, race, class,
+-- finished quests, and the live quest log with its objective counts. The log is
+-- the only place exact item counts come from, so what it shows is remembered.
+
+local _, Q = ...
+if Q.off then return end
+
+local S = {}
+Q.State = S
+
+S.player = {}
+S.log = {}        -- [questID] = entry, see readEntry
+S.order = {}      -- quest IDs in log order
+S.byName = {}     -- [lower item name] = { { quest, have, need, finished } }
+S.owns = {}       -- [itemID] = { [questID] = true }: abandoning the quest destroys it
+S.stamp = 0
+
+local completed = {}
+local completedRead = false
+
+local function QL(name) return Q.Fn("C_QuestLog", name) end
+
+----------------------------------------------------------------------------
+-- Player
+----------------------------------------------------------------------------
+
+function S.ReadPlayer()
+    local p = S.player
+    p.level = Q.Num(UnitLevel("player")) or p.level or 1
+    local _, raceFile, raceID = UnitRace("player")
+    p.race, p.raceFile = Q.Num(raceID), Q.Plain(raceFile)
+    local _, classFile, classID = UnitClass("player")
+    p.class, p.classFile = Q.Num(classID), Q.Plain(classFile)
+    p.faction = Q.Plain((UnitFactionGroup("player"))) or "Alliance"
+    p.name = Q.Plain((UnitName("player")))
+    return p
+end
+
+-- How many levels below the player a quest still gives experience.
+function S.GreenRange()
+    local level = S.player.level or 1
+    if UnitQuestTrivialLevelRange then
+        local r = Q.Num(UnitQuestTrivialLevelRange("player"))
+        if r then return r end
+    end
+    if GetQuestGreenRange then
+        local r = Q.Num(GetQuestGreenRange("player"))
+        if r then return r end
+    end
+    if level <= 5 then return 5 end
+    if level <= 39 then return 5 + math.floor(level / 10) end
+    return 1 + math.floor(level / 5)
+end
+
+-- True when a quest of this level is grey for the player.
+function S.Trivial(questLevel)
+    if type(questLevel) ~= "number" or questLevel <= 0 then return false end
+    return (S.player.level or 1) - questLevel > S.GreenRange()
+end
+
+----------------------------------------------------------------------------
+-- Finished quests
+----------------------------------------------------------------------------
+
+function S.ReadCompleted()
+    wipe(completed)
+    local all = QL("GetAllCompletedQuestIDs")
+    local list = all and Q.Try(all)
+    if type(list) == "table" then
+        for _, id in ipairs(list) do
+            if type(id) == "number" then completed[id] = true end
+        end
+        completedRead = true
+    elseif GetQuestsCompleted then
+        local t = Q.Try(GetQuestsCompleted)
+        if type(t) == "table" then
+            for id in pairs(t) do completed[id] = true end
+            completedRead = true
+        end
+    end
+end
+
+function S.Done(questID)
+    if type(questID) ~= "number" then return false end
+    if completed[questID] then return true end
+    if not completedRead then
+        local flagged = QL("IsQuestFlaggedCompleted")
+        if flagged and flagged(questID) == true then
+            completed[questID] = true
+            return true
+        end
+    end
+    return false
+end
+
+function S.MarkDone(questID)
+    if type(questID) == "number" then completed[questID] = true end
+end
+
+----------------------------------------------------------------------------
+-- Quest log
+----------------------------------------------------------------------------
+
+-- "Trollaushärter: 3/10" -> "Trollaushärter", 3, 10
+local function splitObjective(text)
+    if type(text) ~= "string" then return nil end
+    local name, have, need = text:match("^(.-)%s*:%s*(%d+)%s*/%s*(%d+)%s*$")
+    if not name then
+        have, need, name = text:match("^(%d+)%s*/%s*(%d+)%s+(.+)$")
+    end
+    if not name then name = text:match("^(.-)%s*%(%s*%d+%s*/%s*%d+%s*%)%s*$") end
+    return name and strtrim(name) or strtrim(text), tonumber(have), tonumber(need)
+end
+S.SplitObjective = splitObjective
+
+local function readObjectives(questID, logIndex)
+    local out = {}
+    local get = QL("GetQuestObjectives")
+    local list = get and Q.Try(get, questID)
+    if type(list) == "table" then
+        for _, o in ipairs(list) do
+            if type(o) == "table" and type(o.text) == "string" then
+                local name, have, need = splitObjective(o.text)
+                out[#out + 1] = {
+                    text = o.text, kind = o.type, name = name,
+                    have = Q.Num(o.numFulfilled) or have or 0,
+                    need = Q.Num(o.numRequired) or need or 0,
+                    finished = o.finished == true,
+                }
+            end
+        end
+    elseif GetNumQuestLeaderBoards and GetQuestLogLeaderBoard and logIndex then
+        for j = 1, GetNumQuestLeaderBoards(logIndex) or 0 do
+            local text, kind, finished = GetQuestLogLeaderBoard(j, logIndex)
+            if type(text) == "string" then
+                local name, have, need = splitObjective(text)
+                out[#out + 1] = { text = text, kind = kind, name = name, have = have or 0, need = need or 0, finished = finished == true }
+            end
+        end
+    end
+    return out
+end
+
+local function readEntry(questID, logIndex, title, level)
+    local complete = QL("IsComplete")
+    local failed = QL("IsFailed")
+    local ready = QL("ReadyForTurnIn")
+    local e = {
+        id = questID,
+        index = logIndex,
+        title = title,
+        level = level,
+        objectives = readObjectives(questID, logIndex),
+        failed = failed and failed(questID) == true or false,
+    }
+    e.complete = (complete and complete(questID) == true) or (ready and ready(questID) == true) or false
+    if not e.complete and #e.objectives > 0 then
+        local all = true
+        for _, o in ipairs(e.objectives) do if not o.finished then all = false break end end
+        e.complete = all
+    end
+    return e
+end
+
+-- The game's list of items each quest owns: what abandoning it would destroy.
+-- Asking means picking the quest to abandon, so the earlier pick is put back.
+local function readOwned()
+    wipe(S.owns)
+    local select, setAbandon, items, getSelected = QL("SetSelectedQuest"), QL("SetAbandonQuest"), QL("GetAbandonQuestItems"), QL("GetSelectedQuest")
+    if not (select and setAbandon and items and getSelected) then return end
+    -- Never while the game's own "abandon?" box is up.
+    if StaticPopup_Visible and StaticPopup_Visible("ABANDON_QUEST") then return end
+    local getAbandon = QL("GetAbandonQuest")
+    local before, abandoning = getSelected(), getAbandon and getAbandon() or nil
+    for _, id in ipairs(S.order) do
+        pcall(select, id)
+        pcall(setAbandon)
+        local ok, list = pcall(items)
+        if ok and type(list) == "table" then
+            for _, item in ipairs(list) do
+                if type(item) == "number" then
+                    S.owns[item] = S.owns[item] or {}
+                    S.owns[item][id] = true
+                end
+            end
+        end
+    end
+    if type(abandoning) == "number" and abandoning > 0 then
+        pcall(select, abandoning)
+        pcall(setAbandon)
+    end
+    if type(before) == "number" then pcall(select, before) end
+end
+
+function S.ReadLog()
+    wipe(S.log)
+    wipe(S.order)
+    wipe(S.byName)
+    local num = QL("GetNumQuestLogEntries")
+    local info = QL("GetInfo")
+    if num and info then
+        local entries = Q.Num((num())) or 0
+        for i = 1, entries do
+            local e = info(i)
+            local id = type(e) == "table" and not e.isHeader and Q.Num(e.questID) or nil
+            if id and id > 0 and not e.isHidden then
+                S.log[id] = readEntry(id, i, Q.Plain(e.title), Q.Num(e.level))
+                S.order[#S.order + 1] = id
+            end
+        end
+    elseif GetNumQuestLogEntries and GetQuestLogTitle then
+        for i = 1, GetNumQuestLogEntries() or 0 do
+            local title, level, _, isHeader, _, _, _, id = GetQuestLogTitle(i)
+            if not isHeader and type(id) == "number" and id > 0 then
+                S.log[id] = readEntry(id, i, title, level)
+                S.order[#S.order + 1] = id
+            end
+        end
+    end
+    for _, id in ipairs(S.order) do
+        for _, o in ipairs(S.log[id].objectives) do
+            if o.name and o.name ~= "" and (o.kind == "item" or o.kind == nil or o.need > 0) then
+                local key = o.name:lower()
+                S.byName[key] = S.byName[key] or {}
+                table.insert(S.byName[key], { quest = id, have = o.have, need = o.need, finished = o.finished, kind = o.kind })
+            end
+        end
+    end
+    readOwned()
+    S.stamp = (S.stamp or 0) + 1
+end
+
+function S.OnQuest(questID)
+    return type(questID) == "number" and S.log[questID] ~= nil
+end
+
+-- What the live log says a quest needs of an item, by the item's name.
+function S.Objective(questID, itemName)
+    if type(itemName) ~= "string" then return nil end
+    local key = itemName:lower()
+    for _, o in ipairs(S.byName[key] or {}) do
+        if o.quest == questID then return o end
+    end
+    return nil
+end
+
+-- Every log quest that names an item in its objectives.
+function S.QuestsNaming(itemName)
+    if type(itemName) ~= "string" then return nil end
+    return S.byName[itemName:lower()]
+end
+
+-- Remembers a link and count seen in the log, for later and for other characters.
+function S.Learn(itemID, questID, need)
+    if type(itemID) ~= "number" or type(questID) ~= "number" then return end
+    local learned = Q.db.learned
+    learned[itemID] = learned[itemID] or {}
+    learned[itemID][questID] = true
+    if type(need) == "number" and need > 0 then
+        Q.db.counts[questID .. ":" .. itemID] = need
+    end
+end
+
+function S.KnownCount(questID, itemID)
+    return Q.db.counts[questID .. ":" .. itemID]
+end
+
+----------------------------------------------------------------------------
+-- Abandoning a quest (from a click)
+----------------------------------------------------------------------------
+
+function S.Abandon(questID)
+    local select, setAbandon, abandon = QL("SetSelectedQuest"), QL("SetAbandonQuest"), QL("AbandonQuest")
+    if not (select and setAbandon and abandon) then
+        if SelectQuestLogEntry and SetAbandonQuest and AbandonQuest and S.log[questID] then
+            SelectQuestLogEntry(S.log[questID].index)
+            SetAbandonQuest()
+            AbandonQuest()
+            return true
+        end
+        return false
+    end
+    select(questID)
+    setAbandon()
+    abandon()
+    return true
+end

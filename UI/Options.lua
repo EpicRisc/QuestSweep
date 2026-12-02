@@ -1,0 +1,59 @@
+-- QuestSweep's settings: its own page in Daylight UI's options window, under
+-- Plugins. They ride in the player's Daylight UI profile.
+
+local _, Q = ...
+if Q.off then return end
+local L = Q.L
+
+Q.module.options = { pages = {
+    {
+        id = "main",
+        label = "QuestSweep",
+        desc = L["Clears your bags of quest items: what to hand in, start, bank, sell or delete, with a route to every quest NPC."],
+        groups = {
+            {
+                label = L["Bags"],
+                items = {
+                    { type = "dropdown", key = "badgeStyle", label = L["Marks on bag slots"],
+                      desc = L["A mark in the action's color on each quest item. Automatic leaves it out where the bag categories already sort them."],
+                      values = { auto = L["Automatic (only without categories)"], subtle = L["Subtle (small dot)"], full = L["Clear (dot with symbol)"], off = L["Off"] },
+                      order = { "auto", "subtle", "full", "off" } },
+                    { type = "dropdown", key = "badgeCorner", label = L["Mark corner"],
+                      values = { TOPLEFT = L["Top left"], TOPRIGHT = L["Top right"], BOTTOMLEFT = L["Bottom left"], BOTTOMRIGHT = L["Bottom right"] },
+                      disabled = function(get) return get("badgeStyle") == "off" end },
+                    { type = "toggle", key = "bagGroups", label = L["Bag categories by action"],
+                      desc = L["In the Categories view, quest items are grouped as Hand in, Start, In progress, Bank, Sell, Check and Can go."] },
+                    { type = "toggle", key = "tooltip", label = L["Lines on item tooltips"],
+                      desc = L["What to do with a quest item and why, right on its tooltip."] },
+                },
+            },
+            {
+                label = L["Advice"],
+                items = {
+                    { type = "toggle", key = "sell", label = L["Sell instead of deleting"],
+                      desc = L["Items other players buy go to the auction house, items a merchant pays for go to a merchant. QuestSweep never suggests deleting them."] },
+                    { type = "toggle", key = "greyDelete", label = L["Suggest dropping grey quests"],
+                      desc = L["Items for quests far below your level are offered for deletion (you still choose)."] },
+                    { type = "toggle", key = "tradeGoods", label = L["Count cloth, herbs and potions too"],
+                      desc = L["Also list trade goods and consumables a quest names, even when no quest in your log needs them."] },
+                    { type = "toggle", key = "notify", label = L["Tell me when items can go"],
+                      desc = L["One line in chat when quest items become deletable while QuestSweep is closed."] },
+                },
+            },
+            {
+                label = L["Bank and route"],
+                items = {
+                    { type = "toggle", key = "bankHelper", label = L["Helper bar at the bank"],
+                      desc = L["While the bank is open, a small bar offers to deposit and fetch quest items in one click."] },
+                    { type = "dropdown", key = "nav", label = L["Route with"],
+                      values = { auto = L["Best available"], spf = "Shortest Path Forever", tomtom = "TomTom", blizzard = L["Map pin"] } },
+                    { type = "button", label = L["Open QuestSweep"], func = function() Q.UI.Open() end },
+                    { type = "button", label = L["Forget my choices"], func = function()
+                        wipe(Q.char.overrides)
+                        Q.Act.Refresh()
+                    end },
+                },
+            },
+        },
+    },
+} }
