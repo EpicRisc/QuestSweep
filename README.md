@@ -33,10 +33,12 @@ Then it turns that into a plan, in order: delete, decide, start quests, route, b
 
 ## Requirements
 
-- [Daylight UI](https://daylightui.com) (plugin API 1.18 or newer)
-- QuestieDB
+- [Daylight UI](https://www.curseforge.com/wow/addons/daylightui) (plugin API 1.18 or newer; Daylight UI Bags comes with it)
+- [QuestieDB](https://www.curseforge.com/wow/addons/questiedb) (the Forever build)
 
-Optional: Daylight UI Bags, Shortest Path Forever, TomTom, Questie, Syndicator.
+The CurseForge app installs both with QuestSweep. If you install by hand, get them first: without them the game doesn't load QuestSweep.
+
+Optional: Shortest Path Forever or TomTom (for routes), Questie, Syndicator.
 
 ## Use
 
