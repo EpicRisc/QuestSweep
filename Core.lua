@@ -169,13 +169,13 @@ Q.CHAR_DEFAULTS = {
     overrides = {},    -- [itemID] = "keep" | "bank" | "sell" | "delete"
     bank = {},         -- { at = time(), items = { [itemID] = { count, link } } }
     stats = { deleted = 0, banked = 0, sold = 0 },
-    session = {},
 }
 
 Q.RegisterEvent("ADDON_LOADED", function(_, name)
     if name ~= ADDON then return end
     QuestSweepDB = defaults(type(QuestSweepDB) == "table" and QuestSweepDB or {}, Q.ACCOUNT_DEFAULTS)
     QuestSweepCharDB = defaults(type(QuestSweepCharDB) == "table" and QuestSweepCharDB or {}, Q.CHAR_DEFAULTS)
+    QuestSweepCharDB.session = nil   -- 1.0's run counter: the plan shows the bags as they are now
     Q.db, Q.char = QuestSweepDB, QuestSweepCharDB
 end)
 

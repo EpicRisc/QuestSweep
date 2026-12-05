@@ -483,7 +483,7 @@ function A.Run()
         tradeGoods = Q.Setting("tradeGoods") == true,
     }
     local items, byId, quests = {}, {}, {}
-    local counts, bagCounts = {}, {}
+    local counts, bagCounts, bagSlots = {}, {}, {}
     local slotsUsed, freeing, inBags, pending = 0, 0, 0, false
     for _, r in pairs(Q.Inv.items) do
         local item = analyzeItem(r, ctx)
@@ -495,6 +495,7 @@ function A.Run()
             if item.bags > 0 then
                 inBags = inBags + 1
                 bagCounts[item.action] = (bagCounts[item.action] or 0) + 1
+                bagSlots[item.action] = (bagSlots[item.action] or 0) + #item.slots
                 slotsUsed = slotsUsed + #item.slots
                 if item.action ~= "active" and item.action ~= "keep" and item.action ~= "review" then
                     freeing = freeing + #item.slots
@@ -520,7 +521,7 @@ function A.Run()
     A.result = {
         at = time and time() or 0,
         items = items, byId = byId, quests = quests,
-        counts = counts, bagCounts = bagCounts,
+        counts = counts, bagCounts = bagCounts, bagSlots = bagSlots,
         inBags = inBags, slotsUsed = slotsUsed, freeing = freeing,
         pending = pending,
         bankAt = Q.Inv.bankAt, bankSource = Q.Inv.bankSource, bankLive = Q.Inv.bankLive,

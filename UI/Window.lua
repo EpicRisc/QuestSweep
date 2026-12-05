@@ -1,6 +1,6 @@
--- QuestSweep's window: a header, a hero band with the run's progress and the one
--- next step, two tabs (Plan and Items) and a footer. Opens with /qs, the
--- bag's button, the data text or the AddOns compartment.
+-- QuestSweep's window: a header, a hero band with the bags as they are now and
+-- the one next step, two tabs (Plan and Items) and a footer. Opens with /qs,
+-- the bag's button, the data text or the AddOns compartment.
 
 local _, Q = ...
 if Q.off then return end
@@ -92,6 +92,123 @@ local function statPiece(parent, action, onClick)
     return b
 end
 
+----------------------------------------------------------------------------
+-- Slot bar: the bag slots quest items hold, cut by what to do with each, in
+-- the plan's order. It shows the bags as they are now, so there is nothing to
+-- start or reset. Daylight UI's own segment bar draws it (DUI.Widgets.SegmentBar,
+-- not in the plugin API, so checked here); without one, its progress pill shows
+-- the share of slots already in place.
+----------------------------------------------------------------------------
+
+Wn.BAR_ORDER = { "delete", "suggest", "review", "start", "turnin", "accept", "bank", "sell", "keep", "active" }
+-- The plan step a part's items are in; a click on the part shows it.
+Wn.STEP_OF = {
+    delete = "delete", suggest = "decide", review = "decide", start = "start",
+    turnin = "route", accept = "route", bank = "bank", sell = "sell", active = "active",
+}
+
+-- A dark and a light end for a part, as Daylight UI pairs one color.
+local function pair(rgb)
+    local G = Q.DUI.Gradients
+    if type(G) == "table" and type(G.PairFrom) == "function" then
+        local ok, lo, hi = pcall(G.PairFrom, rgb)
+        if ok and type(lo) == "table" and type(hi) == "table" then return lo, hi end
+    end
+    return { rgb[1] * 0.6, rgb[2] * 0.6, rgb[3] * 0.6 }, { rgb[1], rgb[2], rgb[3] }
+end
+
+local function slotParts(result)
+    local slots = result.bagSlots or {}
+    local list, seen = {}, {}
+    local function add(action)
+        local n = slots[action] or 0
+        seen[action] = true
+        if n <= 0 then return end
+        local rgb = K.ActionColor(action)
+        local lo, hi = pair(rgb)
+        list[#list + 1] = { key = action, n = n, lo = lo, hi = hi, rgb = rgb, label = Q.Analyze.LABEL[action] or action }
+    end
+    for _, action in ipairs(Wn.BAR_ORDER) do add(action) end
+    for action in pairs(slots) do if not seen[action] then add(action) end end
+    if #list == 0 then
+        local rgb = K.Ink("GOOD")
+        local lo, hi = pair(rgb)
+        list[1] = { key = "clear", n = 1, lo = lo, hi = hi, rgb = rgb }
+    end
+    return list
+end
+
+-- The tooltip over a part: every part with its slots, the one under the mouse lit.
+local function slotTip(_, part)
+    if part and part.key == "clear" then
+        GameTooltip:SetText(L["Your bags are free of quest items."], 1, 1, 1)
+        GameTooltip:Show()
+        return
+    end
+    GameTooltip:SetText(L["Bag slots with quest items"], 1, 1, 1)
+    local dim = K.Ink("LABEL")
+    for _, d in ipairs(hero.bar.Parts and hero.bar.Parts() or {}) do
+        local c = d.rgb
+        local v = d == part and { 1, 1, 1 } or dim
+        GameTooltip:AddDoubleLine(d.label, tostring(d.n), c[1], c[2], c[3], v[1], v[2], v[3])
+    end
+    if part and Wn.STEP_OF[part.key] then
+        local h = K.Ink("LABEL")
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(L["Click: show this step"], h[1], h[2], h[3])
+    end
+    GameTooltip:Show()
+end
+
+-- A click on a part shows its step, as the counts under the bar do. The parts
+-- are the segment bar's own frames (made as needed), each hooked once.
+local function hookParts(bar)
+    if type(bar.parts) ~= "table" then return end
+    for _, p in ipairs(bar.parts) do
+        if type(p) == "table" and p.HookScript and not p.qsClick then
+            p.qsClick = true
+            p:HookScript("OnMouseUp", function(self, button)
+                local step = button == "LeftButton" and self.data and Wn.STEP_OF[self.data.key]
+                if not step then return end
+                pickTab("plan")
+                Q.PlanView.ScrollTo(step)
+            end)
+        end
+    end
+end
+
+local function slotBar(parent)
+    local W = Q.DUI.Widgets
+    if type(W) == "table" and type(W.SegmentBar) == "function" then
+        local ok, s = pcall(W.SegmentBar, parent, 8, { tip = slotTip })
+        if ok and type(s) == "table" and type(s.Set) == "function" then
+            s.segmented = true
+            return s
+        end
+    end
+    local b = API.ProgressBar(parent, 8)
+    API.BarAccent(b)
+    return b
+end
+
+local function fillSlotBar(result)
+    local bar = hero.bar
+    if not bar.segmented then
+        bar:SetValue(result.slotsUsed > 0 and 1 - result.freeing / result.slotsUsed or 1)
+        return
+    end
+    local parts = slotParts(result)
+    local sig = {}
+    for _, d in ipairs(parts) do sig[#sig + 1] = d.key .. d.n end
+    sig = table.concat(sig, ",")
+    -- Only on a change: each Set eases the parts to their new widths.
+    if bar.sig ~= sig then
+        bar.sig = sig
+        bar.Set(parts)
+        hookParts(bar)
+    end
+end
+
 local function openOptions()
     local panel = Q.DUI.OptionsPanel
     if type(panel) == "table" and type(panel.Show) == "function" then
@@ -165,19 +282,11 @@ local function build()
     hero.mid = CreateFrame("Frame", nil, hero)
     hero.mid:SetPoint("TOPLEFT", 200, -16)
     hero.mid:SetPoint("BOTTOMRIGHT", -250, 12)
-    hero.runText = K.Text(hero.mid, "small", "TEXT")
-    hero.runText:SetPoint("TOPLEFT", 0, 0)
-    -- API.Link takes a font size in points (not a size name); nil is Daylight UI's small text.
-    hero.restart = API.Link and API.Link(hero.mid) or nil
-    if hero.restart then
-        hero.restart.SetLabel(L["new run"])
-        hero.restart:SetPoint("LEFT", hero.runText, "RIGHT", 8, 0)
-        hero.restart:SetScript("OnClick", function() Q.Plan.Restart() Wn.Render() end)
-    end
-    hero.bar = API.ProgressBar(hero.mid, 8)
-    hero.bar:SetPoint("TOPLEFT", hero.runText, "BOTTOMLEFT", 0, -8)
+    hero.state = K.Text(hero.mid, "small", "TEXT")
+    hero.state:SetPoint("TOPLEFT", 0, 0)
+    hero.bar = slotBar(hero.mid)
+    hero.bar:SetPoint("TOPLEFT", hero.state, "BOTTOMLEFT", 0, -8)
     hero.bar:SetPoint("RIGHT", hero.mid, "RIGHT", 0, 0)
-    API.BarAccent(hero.bar)
 
     local order = {
         { key = "delete", action = "delete", word = L["to delete"] },
@@ -402,9 +511,9 @@ function Wn.Render()
     hero.goal:SetText(result.slotsUsed == 0 and L["Your bags are free of quest items."]
         or string.format(L["Then %d left (quests in progress)"], math.max(0, after)))
 
-    local fraction, start, now = Q.Plan.Progress()
-    hero.runText:SetText(start > 0 and string.format(L["This run: %d of %d slots freed"], start - now, start) or L["This run: nothing to free"])
-    hero.bar:SetValue(fraction)
+    hero.state:SetText(result.freeing > 0 and string.format(L["%d of %d slots can be freed"], result.freeing, result.slotsUsed)
+        or L["Nothing left to free"])
+    fillSlotBar(result)
 
     -- Stat pieces flow in two rows under the bar.
     local x, row = 0, 0

@@ -1,4 +1,4 @@
--- The Plan tab: the run as numbered steps, top to bottom. Each step says what
+-- The Plan tab: the plan as numbered steps, top to bottom. Each step says what
 -- it is for, lists its items or stops, and carries the buttons that do it.
 
 local _, Q = ...

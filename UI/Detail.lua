@@ -54,6 +54,20 @@ end)
 
 local tags = K.Pool(function(parent) return K.ActionTag(parent) end)
 
+-- A line with a button that opens the item on Wowhead (Q.Web).
+local webs = K.Pool(function(parent)
+    local f = CreateFrame("Frame", nil, parent)
+    f.text = K.Text(f, "small", "LABEL")
+    f.text:SetPoint("LEFT", 0, 0)
+    f.text:SetJustifyH("LEFT")
+    f.text:SetWordWrap(true)
+    f.go = API.Button(f, L["Look it up"], 20)
+    f.go.FitWidth(70)
+    f.go:SetPoint("RIGHT", 0, 0)
+    f.text:SetPoint("RIGHT", f.go, "LEFT", -8, 0)
+    return f
+end)
+
 local y
 local function put(f, h, indent)
     f:ClearAllPoints()
@@ -72,6 +86,15 @@ local function para(text, size, ink, gap, indent)
     put(f, h, indent)
     y = y + (gap or 4)
     return f
+end
+
+local function webLine(text, item)
+    local f = webs.Get(child)
+    f.text:SetWidth(math.max(80, width() - (f.go:GetWidth() or 70) - 8))
+    f.text:SetText(text)
+    f.go:SetScript("OnClick", function() Q.Web.Open("item", item.id, item.name) end)
+    put(f, math.max(24, (f.text:GetStringHeight() or 14) + 6))
+    y = y + 4
 end
 
 local function linkLine(text, spot, title, npc, indent)
@@ -106,6 +129,12 @@ function D.Build(parent, win)
     pane.name:SetJustifyH("LEFT")
     pane.counts = K.Text(pane, "small", "LABEL")
     pane.counts:SetPoint("TOPLEFT", pane.name, "BOTTOMLEFT", 0, -4)
+    -- Every item on Wowhead, on the line of its counts.
+    pane.web = API.Link(pane)
+    pane.web.SetLabel("Wowhead")
+    pane.web:SetPoint("TOPRIGHT", pane.name, "BOTTOMRIGHT", 0, 0)
+    pane.web:SetScript("OnClick", function() if current then Q.Web.Open("item", current.id, current.name) end end)
+    K.Tip(pane.web, "Wowhead", { L["This item in Wowhead's WoW Forever database."] })
 
     -- Choices along the bottom.
     pane.buttons = {}
@@ -316,6 +345,8 @@ function D.Show(item)
     texts.ReleaseAll()
     links.ReleaseAll()
     tags.ReleaseAll()
+    webs.ReleaseAll()
+    pane.web:SetShown(item ~= nil)
     if not item then
         pane.empty:Show()
         pane.icon:Hide()
@@ -341,6 +372,10 @@ function D.Show(item)
     put(t, 20)
     y = y + 2
     para(item.why or "", "body", "TEXT", 6)
+    -- An item no known quest uses may be new in WoW Forever: Wowhead may know it.
+    if item.unknown then
+        webLine(L["Wowhead may know what it is for."], item)
+    end
     if item.override and item.suggested then
         para(string.format(L["Your choice. QuestSweep would say: %s - %s"], Q.Analyze.LABEL[item.suggested] or item.suggested, item.suggestedWhy or ""), "small", "LABEL", 6)
     end

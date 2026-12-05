@@ -1,5 +1,6 @@
--- The run: the analysis turned into steps a player can follow top to bottom,
--- and a route through every quest NPC and the bank in a sensible order.
+-- The plan: the analysis turned into steps a player can follow top to bottom,
+-- and a route through every quest NPC and the bank in a sensible order. It is
+-- made again with every change to the bags, so it always shows them as they are.
 --
 --   1 Delete      done quests, closed quests, extra copies
 --   2 Decide      grey quests and items QuestSweep can't place
@@ -525,25 +526,6 @@ function P.Build(result)
     for _, step in ipairs(plan.steps) do plan.byKey[step.key] = step end
     P.current = plan
     return plan
-end
-
--- How far the run has come: slots holding quest items now against the start.
-function P.Progress()
-    local result = Q.Analyze.result
-    if not result then return 0, 0, 0 end
-    local session = Q.char.session
-    local now = result.slotsUsed
-    if not session.start or now > session.start then
-        session.start, session.at = now, time()
-    end
-    local start = session.start
-    if start <= 0 then return 1, 0, 0 end
-    return (start - now) / start, start, now
-end
-
-function P.Restart()
-    local result = Q.Analyze.result
-    Q.char.session = { start = result and result.slotsUsed or 0, at = time() }
 end
 
 -- Where an active item drops: NPC names with their zone, nearest first.

@@ -2,7 +2,7 @@
 
 # QuestSweep (DaylightUI Plugin)
 
-Clears your bags of quest items in one guided run. For **WoW: Forever**, as a plugin for **Daylight UI**.
+Clears your bags of quest items, with a plan that is always up to date. For **WoW: Forever**, as a plugin for **Daylight UI**.
 
 ![The plan: what to delete, decide, start, hand in, bank and sell](docs/screenshots/plan.jpg)
 
@@ -20,11 +20,15 @@ QuestSweep looks at every quest item in your bags and your bank and tells you wh
 
 Then it turns that into a plan, in order: delete, decide, start quests, route, bank, sell. The route runs past every quest giver, the bank and the auction house, with Shortest Path Forever or TomTom.
 
+The plan always shows your bags as they are now. It changes with every item you loot, use or move, so there is nothing to start or reset. A bar at the top splits your quest-item slots by what to do with them; hover it for the numbers.
+
 ![The route: bank, auction house, then every quest giver, nearest first](docs/screenshots/route.jpg)
 
 Every item, with the reason behind the advice. Items other players buy are sold, never deleted:
 
 ![All items: a page of the Green Hills of Stranglethorn, to sell at the auction house](docs/screenshots/items.jpg)
+
+Every item has a Wowhead link (WoW Forever database, in your game's language). For an item no known quest uses, QuestSweep points to it: Wowhead may know what it is for.
 
 In Daylight UI's bags, the Categories view sorts quest items by what to do with them:
 
@@ -61,8 +65,10 @@ Optional: Shortest Path Forever or TomTom (for routes), Questie, Syndicator.
 
 A key binding is in the game's key bindings. Settings: Daylight UI options, QuestSweep.
 
-Languages: English, German.
+Languages: English, German, French, Spanish, Italian, Portuguese (Brazil), Russian, Korean, Chinese (simplified and traditional). All but English and German were translated with AI and not yet checked by native speakers: if something reads oddly, please open an issue or leave a comment.
+
+What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Deutsch
 
-QuestSweep räumt deine Taschen von Questgegenständen frei: was du abgibst, startest, einlagerst, verkaufst oder löschst, mit Route zu jedem Quest-NPC. Gelöscht wird nur auf deinen Klick. Unbekannte Gegenstände und alles, was Geld bringt, schlägt QuestSweep nie zum Löschen vor. Befehl: `/qs`.
+QuestSweep räumt die Taschen von Questgegenständen frei: was abgegeben, gestartet, eingelagert, verkauft oder gelöscht werden kann, mit Route zu jedem Quest-NPC. Der Plan zeigt immer den aktuellen Stand. Gelöscht wird nur per Klick. Unbekannte Gegenstände und alles, was Geld bringt, schlägt QuestSweep nie zum Löschen vor. Befehl: `/qs`.

@@ -2,5 +2,6 @@ package-as: QuestSweep
 
 ignore:
   - README.md
+  - CHANGELOG.md
   - .gitignore
   - docs

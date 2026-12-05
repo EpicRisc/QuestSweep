@@ -1,9 +1,18 @@
 ## Interface: 16001
 ## Title: QuestSweep (DaylightUI Plugin)
 ## Notes: Clears your bags of quest items: what to hand in, start, bank, sell or delete, with a route to every quest NPC.
-## Notes-deDE: Räumt deine Taschen von Questgegenständen frei: was du abgibst, startest, einlagerst, verkaufst oder löschst – mit Route zu jedem Quest-NPC.
+## Notes-deDE: Räumt die Taschen von Questgegenständen frei: was abgegeben, gestartet, eingelagert, verkauft oder gelöscht werden kann – mit Route zu jedem Quest-NPC.
+## Notes-esES: Limpia las bolsas de objetos de misión: qué entregar, iniciar, guardar en el banco, vender o eliminar, con ruta hasta cada PNJ de misión.
+## Notes-esMX: Limpia las bolsas de objetos de misión: qué entregar, iniciar, guardar en el banco, vender o eliminar, con ruta hasta cada PNJ de misión.
+## Notes-frFR: Débarrasse les sacs des objets de quête : ce qu'il faut rendre, lancer, mettre en banque, vendre ou supprimer, avec un itinéraire vers chaque PNJ de quête.
+## Notes-itIT: Libera le borse dagli oggetti delle missioni: cosa consegnare, avviare, mettere in banca, vendere o eliminare, con un percorso verso ogni PNG delle missioni.
+## Notes-koKR: 가방의 퀘스트 아이템 정리: 보고, 시작, 은행 보관, 판매, 삭제할 것과 모든 퀘스트 NPC까지의 경로.
+## Notes-ptBR: Limpa as bolsas de itens de missão: o que entregar, iniciar, guardar no banco, vender ou excluir, com rota até cada PNJ de missão.
+## Notes-ruRU: Освобождает сумки от предметов для заданий: что сдать, начать, положить в банк, продать или удалить – с маршрутом к каждому NPC заданий.
+## Notes-zhCN: 清理背包中的任务物品：哪些该交付、开始、存银行、出售或删除，并规划前往每个任务NPC的路线。
+## Notes-zhTW: 清理背包中的任務物品：哪些該交付、開始、存銀行、出售或刪除，並規劃前往每個任務NPC的路線。
 ## Author: EpicRisc
-## Version: 1.0.0
+## Version: 1.1.0
 ## Dependencies: DaylightUI, QuestieDB
 ## OptionalDeps: DaylightUI_Bags, DaylightUI_Quests, ShortestPathForever, TomTom, Questie, Syndicator
 ## Category: DaylightUI Plugins
@@ -15,6 +24,14 @@
 
 Locales\Locales.lua
 Locales\deDE.lua
+Locales\esES.lua
+Locales\frFR.lua
+Locales\itIT.lua
+Locales\koKR.lua
+Locales\ptBR.lua
+Locales\ruRU.lua
+Locales\zhCN.lua
+Locales\zhTW.lua
 
 Core.lua
 
@@ -31,6 +48,7 @@ Actions\Nav.lua
 Actions\Actions.lua
 
 UI\Kit.lua
+UI\Web.lua
 UI\Confirm.lua
 UI\Rows.lua
 UI\Detail.lua
