@@ -13,7 +13,7 @@ QuestSweep looks at every quest item in your bags and your bank and tells you wh
 | **Hand in** | The quest is complete. |
 | **Start quest / Take quest** | The item starts a quest, or a quest you can take asks for it. |
 | **In progress** | A quest in your log still needs it. |
-| **Bank** | You need it later (a higher level, a later quest in the chain), or QuestSweep doesn't know it. |
+| **Bank** | You need it later (a higher level, more reputation, a later quest in the chain, the rest of a Darkmoon deck), or QuestSweep doesn't know it. |
 | **Sell** | Other players buy it (auction house) or a merchant pays for it. |
 | **Check / Can go** | Grey quests and things you are past: QuestSweep suggests, you decide. |
 | **Delete** | The quest is done or closed to you. |

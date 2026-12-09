@@ -59,6 +59,49 @@ function S.Trivial(questLevel)
 end
 
 ----------------------------------------------------------------------------
+-- Reputation
+----------------------------------------------------------------------------
+
+-- Where each standing starts, in QuestieDB's numbers (0 = start of Neutral).
+S.STANDINGS = { -42000, -6000, -3000, 0, 3000, 9000, 21000, 42000, 43000 }
+
+-- Factions a character stands below Neutral with until it meets them, as Questie
+-- counts them: Bloodsail Buccaneers, Timbermaw Hold, Brood of Nozdormu.
+local BELOW_NEUTRAL = { [87] = true, [576] = true, [910] = true }
+
+-- The player's reputation with a faction, in QuestieDB's numbers, and its name.
+-- A faction the game tells nothing about counts as not met yet.
+function S.Reputation(factionID)
+    if type(factionID) ~= "number" then return 0, nil end
+    local value, name
+    local C = rawget(_G, "C_Reputation")
+    if C and type(C.GetFactionDataByID) == "function" then
+        local ok, d = pcall(C.GetFactionDataByID, factionID)
+        if ok and type(d) == "table" then value, name = Q.Num(d.currentStanding), Q.Plain(d.name) end
+    elseif type(rawget(_G, "GetFactionInfoByID")) == "function" then
+        local ok, n, _, _, _, _, v = pcall(GetFactionInfoByID, factionID)
+        if ok and n then value, name = Q.Num(v), Q.Plain(n) end
+    end
+    if type(name) ~= "string" or name == "" then name = nil end
+    if value == nil then value = BELOW_NEUTRAL[factionID] and -36000 or 0 end
+    return value, name
+end
+
+-- A reputation value in the game's words: "Friendly", or "Friendly 2500/6000" partway in.
+function S.StandingText(value)
+    local i = 1
+    for n = 1, 8 do
+        if value >= S.STANDINGS[n] then i = n end
+    end
+    local label = rawget(_G, "FACTION_STANDING_LABEL" .. i) or tostring(i)
+    local from, to = S.STANDINGS[i], S.STANDINGS[i + 1]
+    if value > from and to then
+        return string.format("%s %d/%d", label, value - from, to - from)
+    end
+    return label
+end
+
+----------------------------------------------------------------------------
 -- Finished quests
 ----------------------------------------------------------------------------
 

@@ -54,6 +54,7 @@ Q.AddLocale("koKR", {
     ["you are past this lead-in quest"] = "연계 퀘스트가 이미 더 진행됨",
     ["you are above its level"] = "레벨이 이미 너무 높음",
     ["its earlier quest is closed to you"] = "선행 퀘스트를 할 수 없음",
+    ["your reputation is past it"] = "평판이 이미 너무 높음",
     ["%s is complete - hand it in."] = "%s 퀘스트 완료 – 보고 가능.",
     ["Starts %s, which you are on. Bank it until that is done."] = "이미 진행 중인 %s 퀘스트의 시작 아이템. 완료할 때까지 은행에 보관.",
     ["Used in %s, which you are on."] = "진행 중인 %s 퀘스트에 사용됨.",
@@ -67,6 +68,7 @@ Q.AddLocale("koKR", {
     ["Take %s - you already carry what it asks for."] = "%s 퀘스트 수락 – 필요한 것은 이미 다 있음.",
     ["%s is done; keep it only to repeat that quest."] = "%s 퀘스트 완료. 그 퀘스트를 반복할 때만 보관.",
     ["For %s from level %d."] = "%s 퀘스트용, 레벨 %d부터.",
+    ["For %s once your reputation with %s is high enough (%s)."] = "%s 퀘스트용, %s 평판이 충분해지면 (%s).",
     ["For %s, once %s is done."] = "%s 퀘스트용, %s 완료 후.",
     ["For %s later."] = "%s 퀘스트용, 나중에.",
     ["%s is behind you."] = "%s 퀘스트는 이미 지나감.",
@@ -87,8 +89,10 @@ Q.AddLocale("koKR", {
     ["A piece of %s, for a quest you can't do again."] = "%s 조각. 더 이상 할 수 없는 퀘스트용.",
     ["A piece of %s, for a quest that is grey for you."] = "%s 조각. 회색 퀘스트용.",
     ["Use it: the pieces make %s."] = "사용: 조각을 합치면 %s.",
-    ["A piece of %s - the other pieces are still missing."] = "%s 조각 – 나머지 조각이 아직 없음.",
-    ["You are past it."] = "이미 지나감.",
+    ["A piece of %s: %d of %d so far."] = "%s 조각: 현재 %d/%d개.",
+    ["All pieces of %s are here, some in the bank: take them out, then use one."] = "%s 조각이 모두 있음, 일부는 은행에: 꺼낸 뒤 하나를 사용.",
+    ["Stays useful at any level. Don't delete it: bank it."] = "레벨과 관계없이 계속 쓸모 있음. 삭제 금지: 은행에 보관.",
+    ["You already hold %s; this one would only make another."] = "이미 보유: %s. 이것으로는 하나 더 생길 뿐.",
     ["Keys can still open doors - check before deleting."] = "열쇠는 아직 문을 열 수도 있음 – 삭제 전에 확인.",
 
     -- 분석: 행동
@@ -207,6 +211,7 @@ Q.AddLocale("koKR", {
     ["done, repeatable"] = "완료, 반복 가능",
     ["not taken yet"] = "아직 수락 안 함",
     ["level too low"] = "레벨 부족",
+    ["reputation too low"] = "평판 부족",
     ["earlier quest missing"] = "선행 퀘스트 필요",
     ["not for you"] = "진행 불가",
     ["unknown"] = "알 수 없음",
@@ -219,6 +224,7 @@ Q.AddLocale("koKR", {
     ["names it in your log"] = "퀘스트 목록에 언급함",
     ["owns it"] = "소유함",
     ["from level %d"] = "레벨 %d부터",
+    ["from %s"] = "%s부터",
     ["grey"] = "회색",
 
     -- 아이템 목록

@@ -54,6 +54,7 @@ Q.AddLocale("itIT", {
     ["you are past this lead-in quest"] = "la catena di missioni è già più avanti",
     ["you are above its level"] = "il livello massimo è già superato",
     ["its earlier quest is closed to you"] = "la missione precedente non è più disponibile",
+    ["your reputation is past it"] = "la reputazione è già troppo alta",
     ["%s is complete - hand it in."] = "%s è completata – da consegnare.",
     ["Starts %s, which you are on. Bank it until that is done."] = "Avvia %s, già in corso. Da tenere in banca fino al completamento.",
     ["Used in %s, which you are on."] = "Serve per %s, attualmente in corso.",
@@ -67,6 +68,7 @@ Q.AddLocale("itIT", {
     ["Take %s - you already carry what it asks for."] = "Accettare %s – tutto ciò che richiede è già presente.",
     ["%s is done; keep it only to repeat that quest."] = "%s è completata; tenerlo solo per ripetere la missione.",
     ["For %s from level %d."] = "Per %s dal livello %d.",
+    ["For %s once your reputation with %s is high enough (%s)."] = "Per %s quando la reputazione con %s sarà sufficiente (%s).",
     ["For %s, once %s is done."] = "Per %s, una volta completata %s.",
     ["For %s later."] = "Per %s, più avanti.",
     ["%s is behind you."] = "%s è ormai superata.",
@@ -87,8 +89,10 @@ Q.AddLocale("itIT", {
     ["A piece of %s, for a quest you can't do again."] = "Un pezzo di %s, per una missione non più possibile.",
     ["A piece of %s, for a quest that is grey for you."] = "Un pezzo di %s, per una missione grigia.",
     ["Use it: the pieces make %s."] = "Usare: i pezzi formano %s.",
-    ["A piece of %s - the other pieces are still missing."] = "Un pezzo di %s – mancano ancora gli altri pezzi.",
-    ["You are past it."] = "Ormai superato.",
+    ["A piece of %s: %d of %d so far."] = "Un pezzo di %s: %d di %d finora.",
+    ["All pieces of %s are here, some in the bank: take them out, then use one."] = "Tutti i pezzi di %s ci sono, alcuni in banca: ritirarli, poi usarne uno.",
+    ["Stays useful at any level. Don't delete it: bank it."] = "Resta utile a qualsiasi livello. Non eliminare: mettere in banca.",
+    ["You already hold %s; this one would only make another."] = "C'è già un esemplare di %s; questo ne formerebbe solo un altro.",
     ["Keys can still open doors - check before deleting."] = "Le chiavi potrebbero ancora aprire porte – controllare prima di eliminare.",
 
     -- Analisi: azioni
@@ -207,6 +211,7 @@ Q.AddLocale("itIT", {
     ["done, repeatable"] = "completata, ripetibile",
     ["not taken yet"] = "non ancora accettata",
     ["level too low"] = "livello troppo basso",
+    ["reputation too low"] = "reputazione troppo bassa",
     ["earlier quest missing"] = "manca la missione precedente",
     ["not for you"] = "preclusa",
     ["unknown"] = "sconosciuta",
@@ -219,6 +224,7 @@ Q.AddLocale("itIT", {
     ["names it in your log"] = "lo menziona nel registro",
     ["owns it"] = "lo possiede",
     ["from level %d"] = "dal livello %d",
+    ["from %s"] = "da %s",
     ["grey"] = "grigia",
 
     -- Elenco oggetti

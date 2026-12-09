@@ -54,6 +54,7 @@ local words = {
     ["you are past this lead-in quest"] = "la cadena de misiones ya está más avanzada",
     ["you are above its level"] = "el nivel máximo ya se superó",
     ["its earlier quest is closed to you"] = "la misión previa ya no se puede hacer",
+    ["your reputation is past it"] = "la reputación ya es demasiado alta",
     ["%s is complete - hand it in."] = "%s está completa – lista para entregar.",
     ["Starts %s, which you are on. Bank it until that is done."] = "Inicia %s, que ya está en curso. Guardarlo en el banco hasta terminarla.",
     ["Used in %s, which you are on."] = "Se usa en %s, que está en curso.",
@@ -67,6 +68,7 @@ local words = {
     ["Take %s - you already carry what it asks for."] = "Aceptar %s – todo lo que pide ya está en las bolsas.",
     ["%s is done; keep it only to repeat that quest."] = "%s ya está completada; conservarlo solo para repetir esa misión.",
     ["For %s from level %d."] = "Para %s a partir del nivel %d.",
+    ["For %s once your reputation with %s is high enough (%s)."] = "Para %s cuando la reputación con %s sea suficiente (%s).",
     ["For %s, once %s is done."] = "Para %s, cuando %s esté completada.",
     ["For %s later."] = "Para %s, más adelante.",
     ["%s is behind you."] = "%s ya quedó atrás.",
@@ -87,8 +89,10 @@ local words = {
     ["A piece of %s, for a quest you can't do again."] = "Una pieza de %s, para una misión que ya no se puede hacer.",
     ["A piece of %s, for a quest that is grey for you."] = "Una pieza de %s, para una misión gris.",
     ["Use it: the pieces make %s."] = "Usarlo: las piezas forman %s.",
-    ["A piece of %s - the other pieces are still missing."] = "Una pieza de %s – aún faltan las demás piezas.",
-    ["You are past it."] = "Ya quedó atrás.",
+    ["A piece of %s: %d of %d so far."] = "Una pieza de %s: %d de %d por ahora.",
+    ["All pieces of %s are here, some in the bank: take them out, then use one."] = "Todas las piezas de %s están, algunas en el banco: sacarlas y luego usar una.",
+    ["Stays useful at any level. Don't delete it: bank it."] = "Sigue siendo útil a cualquier nivel. No eliminarlo: guardarlo en el banco.",
+    ["You already hold %s; this one would only make another."] = "%s ya está disponible; con esto solo se formaría una unidad más.",
     ["Keys can still open doors - check before deleting."] = "Las llaves aún pueden abrir puertas – comprobar antes de eliminar.",
 
     -- Análisis: acciones
@@ -207,6 +211,7 @@ local words = {
     ["done, repeatable"] = "completada, repetible",
     ["not taken yet"] = "aún no aceptada",
     ["level too low"] = "nivel insuficiente",
+    ["reputation too low"] = "reputación insuficiente",
     ["earlier quest missing"] = "falta la misión previa",
     ["not for you"] = "no disponible",
     ["unknown"] = "desconocida",
@@ -219,6 +224,7 @@ local words = {
     ["names it in your log"] = "lo menciona en el registro",
     ["owns it"] = "lo posee",
     ["from level %d"] = "a partir del nivel %d",
+    ["from %s"] = "a partir de %s",
     ["grey"] = "gris",
 
     -- Lista de objetos

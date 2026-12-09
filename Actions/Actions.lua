@@ -96,6 +96,8 @@ Q.RegisterEvent("QUEST_TURNED_IN", function(_, questID)
     X.LogChanged()
 end)
 Q.RegisterEvent("PLAYER_LEVEL_UP", function() X.Soon(1) end)
+-- Quests open and close with reputation.
+Q.RegisterEvent("UPDATE_FACTION", function() X.Soon(2) end)
 Q.Listen("BankOpened", function() X.Soon(0.1) end)
 Q.Listen("BankClosed", function() X.Soon(0.1) end)
 Q.Listen("ItemInfo", function() X.Soon(0.2) end)

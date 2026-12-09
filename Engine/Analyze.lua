@@ -47,6 +47,24 @@ end
 
 local questStatus
 
+-- QuestieDB's reputation limits are { factionID, value }. Past the most a quest
+-- allows: the giver no longer offers it. A limit at or below Neutral is left alone,
+-- since a faction the game tells nothing about counts as Neutral.
+local function pastMaxRep(q)
+    local m = q and q.maxRep
+    if type(m) ~= "table" or type(m[1]) ~= "number" or type(m[2]) ~= "number" or m[2] <= 0 then return false end
+    return (Q.State.Reputation(m[1])) >= m[2]
+end
+
+-- Below the least a quest asks for: { need, faction } until then, else nil.
+local function belowMinRep(q)
+    local m = q and q.minRep
+    if type(m) ~= "table" or type(m[1]) ~= "number" or type(m[2]) ~= "number" then return nil end
+    local value, name = Q.State.Reputation(m[1])
+    if value < m[2] then return { need = m[2], faction = name or ("#" .. m[1]) } end
+    return nil
+end
+
 -- Whether the quests before this one are done: "ok", "missing" (still doable) or "never".
 local function prerequisites(q, depth)
     local missing, never = {}, false
@@ -81,8 +99,8 @@ local function prerequisites(q, depth)
     return "ok", missing
 end
 
--- { id, state, title, level, grey, reqLevel, missing, why }
--- state: ready, active, failed, done, repeat, open, level, locked, never, unknown
+-- { id, state, title, level, grey, reqLevel, missing, rep, why }
+-- state: ready, active, failed, done, repeat, open, level, rep, locked, never, unknown
 questStatus = function(id, depth)
     depth = depth or 0
     local known = status[id]
@@ -95,6 +113,8 @@ questStatus = function(id, depth)
         st.level = st.level or e.level
     elseif Q.State.Done(id) then
         st.state = (q and q.repeatable) and "repeat" or "done"
+        -- Repeatable only up to a reputation (Darkmoon Faire turn-ins and the like).
+        if st.state == "repeat" and pastMaxRep(q) then st.state, st.why = "never", "maxrep" end
     elseif not q then
         st.state = "unknown"
     else
@@ -125,6 +145,9 @@ questStatus = function(id, depth)
         if not st.state and type(q.maxLevel) == "number" and q.maxLevel > 0 and (player.level or 1) > q.maxLevel then
             st.state, st.why = "never", "maxlevel"
         end
+        if not st.state and pastMaxRep(q) then
+            st.state, st.why = "never", "maxrep"
+        end
         if not st.state and depth < 4 then
             local pre, missing = prerequisites(q, depth)
             if pre == "never" then
@@ -135,6 +158,10 @@ questStatus = function(id, depth)
         end
         if not st.state and type(q.reqLevel) == "number" and q.reqLevel > (player.level or 1) then
             st.state = "level"
+        end
+        if not st.state then
+            local rep = belowMinRep(q)
+            if rep then st.state, st.rep = "rep", rep end
         end
         st.state = st.state or "open"
     end
@@ -163,6 +190,7 @@ local NEVER_WHY = {
     breadcrumb = L["you are past this lead-in quest"],
     maxlevel = L["you are above its level"],
     prereq = L["its earlier quest is closed to you"],
+    maxrep = L["your reputation is past it"],
 }
 
 local function quoted(st) return "\"" .. st.title .. "\"" end
@@ -204,6 +232,9 @@ local function decide(rel, st, ctx)
         return "suggest", string.format(L["%s is done; keep it only to repeat that quest."], quoted(st))
     elseif s == "level" then
         return "bank", string.format(L["For %s from level %d."], quoted(st), st.reqLevel or 0)
+    elseif s == "rep" then
+        return "bank", string.format(L["For %s once your reputation with %s is high enough (%s)."], quoted(st),
+            st.rep.faction, Q.State.StandingText(st.rep.need))
     elseif s == "locked" then
         if st.grey and greyDelete then
             return "suggest", string.format(L["%s is grey for you (level %d)."], quoted(st), st.level or 0)
@@ -219,6 +250,10 @@ local function decide(rel, st, ctx)
         end
         return "delete", string.format(L["%s is done."], quoted(st))
     elseif s == "never" then
+        -- Reputation can drop again: QuestSweep suggests, the player decides.
+        if st.why == "maxrep" then
+            return "suggest", string.format(L["%s is closed to you: %s."], quoted(st), NEVER_WHY.maxrep)
+        end
         return "delete", string.format(L["%s is closed to you: %s."], quoted(st), NEVER_WHY[st.why] or L["not available"])
     end
     return "review", string.format(L["QuestSweep doesn't know quest %d."], st.id)
@@ -371,11 +406,14 @@ local function analyzeItem(r, ctx)
         local haveWhole = whole and (whole.bags + whole.bank) > 0
         local wholeName = Q.Inv.Info(piece.into).name
         local st = questStatus(piece.quest, 0)
-        local all = true
+        -- all: every piece in the bags (ready to use); held / total: pieces anywhere.
+        local all, held, total = true, 0, 0
         for pid, p in pairs(Q.Knowledge.pieces) do
             if p.into == piece.into then
+                total = total + 1
                 local pr = Q.Inv.items[pid]
                 if not (pr and pr.bags > 0) then all = false end
+                if pr and (pr.bags + pr.bank) > 0 then held = held + 1 end
             end
         end
         item.combine, item.unknown = nil, nil
@@ -391,20 +429,24 @@ local function analyzeItem(r, ctx)
         elseif all then
             item.action, item.combine = "start", true
             item.why = string.format(L["Use it: the pieces make %s."], wholeName)
+        elseif held == total then
+            item.action = "review"
+            item.why = string.format(L["All pieces of %s are here, some in the bank: take them out, then use one."], wholeName)
         else
             item.action = "bank"
-            item.why = string.format(L["A piece of %s - the other pieces are still missing."], wholeName)
+            item.why = string.format(L["A piece of %s: %d of %d so far."], wholeName, held, total)
         end
         item.quest = item.quest or piece.quest
     elseif use and not top then
         item.unknown = nil
-        local level = Q.State.player.level or 1
-        if level > use.level or (use.quest and Q.State.Done(use.quest)) then
+        local made = use.makes and Q.Inv.items[use.makes]
+        if made and (made.bags + made.bank) > 0 then
             item.action = "suggest"
-            item.why = use.note .. " " .. L["You are past it."]
+            item.why = use.note .. " " .. string.format(L["You already hold %s; this one would only make another."],
+                Q.Inv.Info(use.makes).name or "?")
         else
             item.action = "bank"
-            item.why = use.note
+            item.why = use.note .. " " .. L["Stays useful at any level. Don't delete it: bank it."]
         end
     end
 

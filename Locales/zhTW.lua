@@ -54,6 +54,7 @@ Q.AddLocale("zhTW", {
     ["you are past this lead-in quest"] = "任務線已越過這個引導任務",
     ["you are above its level"] = "等級已超出上限",
     ["its earlier quest is closed to you"] = "前置任務已無法進行",
+    ["your reputation is past it"] = "聲望已超出上限",
     ["%s is complete - hand it in."] = "%s已完成，可以交付。",
     ["Starts %s, which you are on. Bank it until that is done."] = "可開始%s，該任務正在進行中。完成前先存入銀行。",
     ["Used in %s, which you are on."] = "用於進行中的%s。",
@@ -67,6 +68,7 @@ Q.AddLocale("zhTW", {
     ["Take %s - you already carry what it asks for."] = "接受%s，所需物品已經帶在身上。",
     ["%s is done; keep it only to repeat that quest."] = "%s已完成；只有要重複該任務時才需保留。",
     ["For %s from level %d."] = "用於%s，%d級起可接。",
+    ["For %s once your reputation with %s is high enough (%s)."] = "用於%s，在%s的聲望足夠後可接（%s）。",
     ["For %s, once %s is done."] = "用於%s，需先完成%s。",
     ["For %s later."] = "留待日後用於%s。",
     ["%s is behind you."] = "任務線已越過%s。",
@@ -87,8 +89,10 @@ Q.AddLocale("zhTW", {
     ["A piece of %s, for a quest you can't do again."] = "%s的碎片，所屬任務已無法再做。",
     ["A piece of %s, for a quest that is grey for you."] = "%s的碎片，所屬任務已是灰色。",
     ["Use it: the pieces make %s."] = "使用：碎片可合成%s。",
-    ["A piece of %s - the other pieces are still missing."] = "%s的碎片，其餘碎片尚缺。",
-    ["You are past it."] = "已不再需要。",
+    ["A piece of %s: %d of %d so far."] = "%s的碎片：已有%d/%d。",
+    ["All pieces of %s are here, some in the bank: take them out, then use one."] = "%s的碎片已齊，部分在銀行：取出後使用其中一個。",
+    ["Stays useful at any level. Don't delete it: bank it."] = "在任何等級都有用。切勿刪除，存入銀行即可。",
+    ["You already hold %s; this one would only make another."] = "已持有%s；這個只會再做出一個。",
     ["Keys can still open doors - check before deleting."] = "鑰匙可能還能開門，刪除前先確認。",
 
     -- 分析：操作
@@ -207,6 +211,7 @@ Q.AddLocale("zhTW", {
     ["done, repeatable"] = "已完成，可重複",
     ["not taken yet"] = "尚未接受",
     ["level too low"] = "等級不足",
+    ["reputation too low"] = "聲望不足",
     ["earlier quest missing"] = "缺少前置任務",
     ["not for you"] = "無法進行",
     ["unknown"] = "未知",
@@ -219,6 +224,7 @@ Q.AddLocale("zhTW", {
     ["names it in your log"] = "在任務日誌中提到",
     ["owns it"] = "擁有此物品",
     ["from level %d"] = "%d級起",
+    ["from %s"] = "%s起",
     ["grey"] = "灰色",
 
     -- 物品清單

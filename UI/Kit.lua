@@ -319,6 +319,7 @@ K.STATE = {
     ["repeat"] = L["done, repeatable"],
     open = L["not taken yet"],
     level = L["level too low"],
+    rep = L["reputation too low"],
     locked = L["earlier quest missing"],
     never = L["not for you"],
     unknown = L["unknown"],
@@ -326,7 +327,7 @@ K.STATE = {
 
 K.STATE_INK = {
     ready = "GOOD", active = "VALUE", failed = "BAD", done = "OFF", ["repeat"] = "LABEL",
-    open = "VALUE", level = "WARN", locked = "WARN", never = "OFF", unknown = "OFF",
+    open = "VALUE", level = "WARN", rep = "WARN", locked = "WARN", never = "OFF", unknown = "OFF",
 }
 
 K.REL = {
@@ -343,6 +344,7 @@ K.REL = {
 function K.StateWord(st)
     local word = K.STATE[st.state] or st.state
     if st.state == "level" and st.reqLevel then word = string.format(L["from level %d"], st.reqLevel) end
+    if st.state == "rep" and st.rep then word = string.format(L["from %s"], Q.State.StandingText(st.rep.need)) end
     if st.grey and (st.state == "open" or st.state == "locked" or st.state == "active" or st.state == "ready") then
         word = word .. " · " .. L["grey"]
     end

@@ -12,7 +12,7 @@
 ## Notes-zhCN: 清理背包中的任务物品：哪些该交付、开始、存银行、出售或删除，并规划前往每个任务NPC的路线。
 ## Notes-zhTW: 清理背包中的任務物品：哪些該交付、開始、存銀行、出售或刪除，並規劃前往每個任務NPC的路線。
 ## Author: EpicRisc
-## Version: 1.1.0
+## Version: 1.1.1
 ## Dependencies: DaylightUI, QuestieDB
 ## OptionalDeps: DaylightUI_Bags, DaylightUI_Quests, ShortestPathForever, TomTom, Questie, Syndicator
 ## Category: DaylightUI Plugins

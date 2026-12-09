@@ -234,7 +234,7 @@ local function questBlock(l, from, single)
         local where = spot and (Q.DB.AreaName(spot.area) or Q.DB.MapName(spot.map)) or (inside and Q.DB.AreaName(inside)) or L["unknown place"]
         linkLine(string.format("%s %s  ·  %s", word, people(list), where), spot, who.name, who.kind == "npc" and who.id or nil)
     end
-    if st.state == "open" or st.state == "repeat" or st.state == "locked" or st.state == "level" then
+    if st.state == "open" or st.state == "repeat" or st.state == "locked" or st.state == "level" or st.state == "rep" then
         meet(Q.Plan.Giver(l.quest), L["Take at"])
     end
     if st.state ~= "done" and st.state ~= "never" and st.state ~= "unknown" then

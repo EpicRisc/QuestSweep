@@ -1,11 +1,11 @@
--- Everything QuestSweep knows about quests, NPCs and places comes from QuestieDB
--- (the LibQuestieDB global). This file reads it, keeps an index from items to
--- the quests that use them, and turns spawns into map points.
+-- Everything QuestSweep knows about quests, NPCs and places comes from QuestieDB.
+-- This file reads it, keeps an index from items to the quests that use them, and
+-- turns spawns into map points.
 --
 -- The index is built once, a slice per frame, and saved; it is rebuilt only
 -- when QuestieDB changes.
 
-local _, Q = ...
+local ADDON, Q = ...
 if Q.off then return end
 local L = Q.L
 
@@ -37,19 +37,42 @@ local function get(entity, id, field)
     return nil
 end
 
-function DB.Init()
-    lib = rawget(_G, "LibQuestieDB")
-    if type(lib) ~= "table" or type(lib.Quest) ~= "table" or type(lib.RequireContract) ~= "function" then
-        DB.error = L["QuestieDB is missing. Install the Forever Questie bundle."]
-        return false
+-- The QuestieDB contract QuestSweep is written against. Contract 6 (QuestieDB 1.1.12)
+-- added GetLibQuestieDB; the LibQuestieDB global is only for addons from before it
+-- and is going away.
+DB.CONTRACT = 6
+
+-- The global, for a QuestieDB older than GetLibQuestieDB.
+local function legacy()
+    local g = rawget(_G, "LibQuestieDB")
+    if type(g) ~= "table" or type(g.Quest) ~= "table" or type(g.RequireContract) ~= "function" then
+        return nil, L["QuestieDB is missing. Install the Forever Questie bundle."]
     end
-    local ok, fits = pcall(lib.RequireContract, 5)
+    local ok, fits = pcall(g.RequireContract, 5)
     if not (ok and fits) then
-        ok, fits = pcall(lib.RequireContract, 1)
-        if not (ok and fits) then
+        ok, fits = pcall(g.RequireContract, 1)
+        if not (ok and fits) then return nil, L["This QuestieDB is too old or too new for QuestSweep."] end
+    end
+    return g
+end
+
+function DB.Init()
+    local get = rawget(_G, "GetLibQuestieDB")
+    if type(get) == "function" then
+        -- QuestieDB prints its own reason too when it refuses the contract.
+        local ok, l = pcall(get, DB.CONTRACT, ADDON or "QuestSweep")
+        if not (ok and type(l) == "table" and type(l.Quest) == "table") then
             DB.error = L["This QuestieDB is too old or too new for QuestSweep."]
             return false
         end
+        lib = l
+    else
+        local l, err = legacy()
+        if not l then
+            DB.error = err
+            return false
+        end
+        lib = l
     end
     DB.lib = lib
     return true
@@ -103,6 +126,8 @@ function DB.QuestInfo(id)
         parent = DB.Quest(id, "parentQuest"),
         untilCompleted = DB.Quest(id, "availableUntilCompleted"),
         reqSkill = DB.Quest(id, "requiredSkill"),
+        minRep = DB.Quest(id, "requiredMinRep"),   -- { factionID, value }
+        maxRep = DB.Quest(id, "requiredMaxRep"),
         sourceItem = DB.Quest(id, "sourceItemId"),
         repeatable = special % 2 == 1 or bit(flags, 4096) or bit(flags, 32768),
     }

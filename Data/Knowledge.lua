@@ -10,18 +10,27 @@ Q.Knowledge = K
 
 -- Pieces that combine into one item. The pieces are useless once you hold the
 -- whole thing or have done the quest it starts.
-K.pieces = {
-    -- Tanaris pirates: three map fragments make Cuergo's Treasure Map (starts 2882).
-    [9251] = { into = 9254, quest = 2882 },
-    [9252] = { into = 9254, quest = 2882 },
-    [9253] = { into = 9254, quest = 2882 },
-}
+K.pieces = {}
 
--- Items no quest asks for, with what they are really for.
--- level: past this player level the use is gone.
+local function set(into, quest, ids)
+    for _, id in ipairs(ids) do K.pieces[id] = { into = into, quest = quest } end
+end
+
+-- Tanaris pirates: three map fragments make Cuergo's Treasure Map (starts 2882).
+set(9254, 2882, { 9251, 9252, 9253 })
+-- Darkmoon Faire: eight cards make a deck, and the deck starts a quest at the Faire.
+set(19228, 7907, { 19227, 19230, 19231, 19232, 19233, 19234, 19235, 19236 }) -- Beasts
+set(19257, 7928, { 19258, 19259, 19260, 19261, 19262, 19263, 19264, 19265 }) -- Warlords
+set(19267, 7929, { 19268, 19269, 19270, 19271, 19272, 19273, 19274, 19275 }) -- Elementals
+set(19277, 7927, { 19276, 19278, 19279, 19280, 19281, 19282, 19283, 19284 }) -- Portals
+
+-- Items no quest asks for, with what they are really for. Their use doesn't end
+-- with a level or a quest (a boss summon works on every visit), so they go to the
+-- bank, never away. makes: the item this one turns into; once that is held, this
+-- one would only make a second.
 K.uses = {
-    [9240] = { note = L["Summons Gahz'rilla in Zul'Farrak. Not a quest item."], level = 54, quest = 2770 },
-    [9241] = { note = L["Becomes the Mallet of Zul'Farrak at the altar in Jintha'Alor. Not a quest item."], level = 54, quest = 2770 },
+    [9240] = { note = L["Summons Gahz'rilla in Zul'Farrak. Not a quest item."] },
+    [9241] = { note = L["Becomes the Mallet of Zul'Farrak at the altar in Jintha'Alor. Not a quest item."], makes = 9240 },
 }
 
 -- Item IDs that are quest-like but should never be touched by QuestSweep: tools

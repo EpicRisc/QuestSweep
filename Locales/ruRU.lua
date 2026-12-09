@@ -54,6 +54,7 @@ Q.AddLocale("ruRU", {
     ["you are past this lead-in quest"] = "цепочка заданий уже продвинулась дальше",
     ["you are above its level"] = "уровень уже слишком высок",
     ["its earlier quest is closed to you"] = "предыдущее задание недоступно",
+    ["your reputation is past it"] = "репутация уже слишком высока",
     ["%s is complete - hand it in."] = "Задание %s выполнено – можно сдавать.",
     ["Starts %s, which you are on. Bank it until that is done."] = "Начинает задание %s, которое уже выполняется. До его завершения – в банк.",
     ["Used in %s, which you are on."] = "Используется в задании %s, которое сейчас выполняется.",
@@ -67,6 +68,7 @@ Q.AddLocale("ruRU", {
     ["Take %s - you already carry what it asks for."] = "Взять задание %s – всё нужное уже есть.",
     ["%s is done; keep it only to repeat that quest."] = "Задание %s выполнено; хранить стоит, только чтобы повторить его.",
     ["For %s from level %d."] = "Для задания %s с уровня %d.",
+    ["For %s once your reputation with %s is high enough (%s)."] = "Для задания %s, когда репутация у фракции %s станет достаточной (%s).",
     ["For %s, once %s is done."] = "Для задания %s, когда будет выполнено задание %s.",
     ["For %s later."] = "Для задания %s, позже.",
     ["%s is behind you."] = "Задание %s уже пройдено.",
@@ -87,8 +89,10 @@ Q.AddLocale("ruRU", {
     ["A piece of %s, for a quest you can't do again."] = "Часть предмета %s для задания, которое больше недоступно.",
     ["A piece of %s, for a quest that is grey for you."] = "Часть предмета %s для серого задания.",
     ["Use it: the pieces make %s."] = "Использовать: из частей получится %s.",
-    ["A piece of %s - the other pieces are still missing."] = "Часть предмета %s – остальных частей пока нет.",
-    ["You are past it."] = "Уже пройдено.",
+    ["A piece of %s: %d of %d so far."] = "Часть предмета %s: пока %d из %d.",
+    ["All pieces of %s are here, some in the bank: take them out, then use one."] = "Все части предмета %s есть, часть в банке: забрать их, затем использовать одну.",
+    ["Stays useful at any level. Don't delete it: bank it."] = "Остаётся полезным на любом уровне. Не удалять: в банк.",
+    ["You already hold %s; this one would only make another."] = "%s уже есть; из этого получится только ещё один экземпляр.",
     ["Keys can still open doors - check before deleting."] = "Ключи ещё могут открывать двери – проверить перед удалением.",
 
     -- Анализ: действия
@@ -207,6 +211,7 @@ Q.AddLocale("ruRU", {
     ["done, repeatable"] = "выполнено, повторяемое",
     ["not taken yet"] = "ещё не взято",
     ["level too low"] = "низкий уровень",
+    ["reputation too low"] = "низкая репутация",
     ["earlier quest missing"] = "нет предыдущего задания",
     ["not for you"] = "недоступно",
     ["unknown"] = "неизвестно",
@@ -219,6 +224,7 @@ Q.AddLocale("ruRU", {
     ["names it in your log"] = "упоминает его в журнале",
     ["owns it"] = "владеет им",
     ["from level %d"] = "с уровня %d",
+    ["from %s"] = "нужно: %s",
     ["grey"] = "серое",
 
     -- Список предметов
