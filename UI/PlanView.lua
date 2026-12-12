@@ -372,7 +372,7 @@ function V.Render(plan)
     -- The goal, once reached.
     local left = 0
     for _, it in ipairs(plan.result.items) do
-        if it.bags > 0 and it.action ~= "keep" then left = left + 1 end
+        if it.bags > 0 and it.action ~= "keep" and not it.goods then left = left + 1 end
     end
     if left == 0 then
         label(L["Your bags hold no quest item QuestSweep would move. Well done!"], "GOOD")

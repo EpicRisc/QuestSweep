@@ -18,6 +18,8 @@ QuestSweep looks at every quest item in your bags and your bank and tells you wh
 | **Check / Can go** | Grey quests and things you are past: QuestSweep suggests, you decide. |
 | **Delete** | The quest is done or closed to you. |
 
+Ordinary items stay ordinary: junkboxes and the like count for a repeatable quest only while it is in your log, and cloth, herbs and potions keep their own bag category. Two options change that.
+
 Then it turns that into a plan, in order: delete, decide, start quests, route, bank, sell. The route runs past every quest giver, the bank and the auction house, with Shortest Path Forever or TomTom.
 
 The plan always shows your bags as they are now. It changes with every item you loot, use or move, so there is nothing to start or reset. A bar at the top splits your quest-item slots by what to do with them; hover it for the numbers.

@@ -263,7 +263,7 @@ local function routeStops(result, from)
         for _, e in ipairs(qe.items) do
             local item = e.item
             if e.link.action == "turnin" and item.action == "turnin" then hands[#hands + 1] = item end
-            if e.link.action == "accept" and item.action == "accept" then takes[#takes + 1] = item end
+            if e.link.action == "accept" and item.action == "accept" and not e.link.offer then takes[#takes + 1] = item end
         end
         if #hands > 0 then
             local who, spot, inside = meet(P.Ender(qid), from)

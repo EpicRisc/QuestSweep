@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.2 (2026-12-12)
+
+### Ordinary items stay ordinary
+- Junkboxes, old mounts, insignias and other ordinary items no longer turn into quest items just because a repeatable quest asks for them. They count while that quest is in your log. Real quest items and items that start a quest work as before.
+- New option "Count repeatable quests too" (Daylight UI options, QuestSweep, Advice) brings them back, Darkmoon Faire turn-ins like Vibrant Plumes included. It is off by default.
+- Cloth, herbs, potions and other trade goods stay in their own bag category, even while a quest in your log needs them. The window and the tooltip still show what they are needed for. With "Count cloth, herbs and potions too" on, they move to the quest categories.
+- Trade goods no longer count as bag slots with quest items.
+
+### Fixed
+- With a quest for 5 Silverleaf in the log and 20 in the bags, the other 15 were suggested for selling. Trade goods beyond what a quest needs are now left alone.
+
 ## 1.1.1 (2026-12-09)
 
 ### Reputation counts

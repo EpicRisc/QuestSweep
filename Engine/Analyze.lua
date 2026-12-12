@@ -18,6 +18,7 @@ A.ACTIONS = { "turnin", "start", "active", "accept", "bank", "review", "suggest"
 local CLASS_QUEST, CLASS_KEY, CLASS_MISC, CLASS_RECIPE = 12, 13, 15, 9
 local CLASS_CONSUMABLE, CLASS_TRADE = 0, 7
 local BIND_QUEST = Enum and Enum.ItemBind and Enum.ItemBind.Quest or 4
+local BIND_PICKUP = Enum and Enum.ItemBind and Enum.ItemBind.OnAcquire or 1
 local AQ_WAR_EFFORT = -365
 
 A.result = nil
@@ -263,12 +264,30 @@ end
 -- Which items count
 ----------------------------------------------------------------------------
 
+-- A quest item in the game's own terms. Everything else is an ordinary item that
+-- some quest happens to ask for.
+local function isQuestItem(r, facts)
+    return facts.classID == CLASS_QUEST or facts.bindType == BIND_QUEST or r.isQuestItem or r.starts ~= nil
+end
+
+-- Cloth, ore, herbs, potions: they belong with the other trade goods in the bags,
+-- even while a quest in the log needs some of them.
+local function isGoods(r, facts, ctx)
+    if ctx.tradeGoods or r.starts then return false end
+    if facts.classID ~= CLASS_TRADE and facts.classID ~= CLASS_CONSUMABLE then return false end
+    return facts.bindType ~= BIND_QUEST and facts.bindType ~= BIND_PICKUP
+end
+
+-- A repeatable quest is an offer, not a task: for an ordinary item it only counts
+-- while it is in the log, or when the item itself starts it.
+local function isOffer(qid, rels, st)
+    return st.repeatable and not Q.State.log[qid] and not rels.b
+end
+
 local function inScope(r, facts, links, ctx)
     if Q.Knowledge.never[r.id] then return false end
     local class = facts.classID
-    if class == CLASS_QUEST then return true end
-    if facts.bindType == BIND_QUEST then return true end
-    if r.isQuestItem or r.starts then return true end
+    if isQuestItem(r, facts) then return true end
     if not next(links) then return false end
     if class == CLASS_KEY or class == CLASS_MISC or class == CLASS_RECIPE then return true end
     if class == CLASS_TRADE or class == CLASS_CONSUMABLE then
@@ -349,7 +368,11 @@ local function analyzeItem(r, ctx)
     -- Pieces of a bigger item, and items for something other than a quest.
     local piece = Q.Knowledge.pieces[r.id]
     local use = Q.Knowledge.uses[r.id]
+    local chosen = override(r.id)
+    local ordinary = not ctx.repeatables and not isQuestItem(r, facts) and not piece and not use
 
+    -- counted: quests that matter for it. offered: a repeatable quest could still use it.
+    local counted, offered, live = false, false, false
     for qid, rels in pairs(links) do
         local st = questStatus(qid, 0)
         local best, bestWhy, bestRel
@@ -363,12 +386,23 @@ local function analyzeItem(r, ctx)
         if not need and (bestRel == "o" or bestRel == "x") then
             estimate = textCount(st.info, name)
         end
+        local offer = ordinary and isOffer(qid, rels, st) or false
+        if offer then
+            if best ~= "delete" then offered = true end
+        else
+            counted = true
+            if best ~= "delete" and best ~= "suggest" then live = true end
+        end
         item.links[#item.links + 1] = {
             quest = qid, rel = bestRel, rels = rels, status = st, action = best, why = bestWhy,
-            have = obj and obj.have, need = need, estimate = estimate,
+            have = obj and obj.have, need = need, estimate = estimate, offer = offer,
         }
     end
+    -- Only repeatable quests left for it: an ordinary item again, not QuestSweep's
+    -- business. Never "can go" either, since such a quest could still use it.
+    if ordinary and not chosen and next(links) and (not counted or (offered and not live)) then return nil end
     table.sort(item.links, function(a, b)
+        if a.offer ~= b.offer then return b.offer end
         if A.ORDER[a.action] ~= A.ORDER[b.action] then return A.ORDER[a.action] < A.ORDER[b.action] end
         return a.quest < b.quest
     end)
@@ -497,12 +531,18 @@ local function analyzeItem(r, ctx)
         end
     end
 
+    -- Trade goods are never "extra": the rest of the stack is for crafting or the market.
+    if not chosen and isGoods(r, facts, ctx) then
+        item.goods = true
+        item.surplus, item.bankSurplus = nil, nil
+    end
+
     -- Extra copies that are worth money go to the sell step, not the delete step.
     if ctx.sell and venue and ((item.surplus or 0) > 0 or (item.bankSurplus or 0) > 0) then
         item.surplusVenue = venue
     end
 
-    local o = override(r.id)
+    local o = chosen
     if o then
         item.suggested, item.suggestedWhy = item.action, item.why
         item.action, item.why, item.override = o, OVERRIDE_REASON[o], true
@@ -523,6 +563,7 @@ function A.Run()
         greyDelete = Q.Setting("greyDelete") ~= false,
         sell = Q.Setting("sell") ~= false,
         tradeGoods = Q.Setting("tradeGoods") == true,
+        repeatables = Q.Setting("repeatables") == true,
     }
     local items, byId, quests = {}, {}, {}
     local counts, bagCounts, bagSlots = {}, {}, {}
@@ -534,7 +575,8 @@ function A.Run()
             byId[item.id] = item
             counts[item.action] = (counts[item.action] or 0) + 1
             if item.pending then pending = true end
-            if item.bags > 0 then
+            -- Trade goods stay out of the slot counts: they aren't quest items.
+            if item.bags > 0 and not item.goods then
                 inBags = inBags + 1
                 bagCounts[item.action] = (bagCounts[item.action] or 0) + 1
                 bagSlots[item.action] = (bagSlots[item.action] or 0) + #item.slots

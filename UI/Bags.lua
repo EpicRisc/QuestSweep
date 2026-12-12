@@ -72,7 +72,7 @@ local function paint(slot, itemID, bag)
     local result = Q.Analyze.result
     local item = itemID and result and result.byId[itemID]
     local style = styleFor(bag)
-    if not item or item.action == "keep" or previews[slot] or style == "off" then
+    if not item or item.goods or item.action == "keep" or previews[slot] or style == "off" then
         hide(m)
         return
     end
@@ -133,7 +133,8 @@ local function addGroups()
             local result = Q.Analyze.result
             local id = type(item) == "table" and Q.Num(item.itemID)
             local it = id and result and result.byId[id]
-            return it ~= nil and g.actions[it.action] == true
+            -- Trade goods stay in their own category.
+            return it ~= nil and not it.goods and g.actions[it.action] == true
         end })
     end
 end
@@ -148,7 +149,7 @@ local lastSignature
 
 local function signature(result)
     local parts = {}
-    for _, it in ipairs(result.items) do parts[#parts + 1] = it.id .. it.action end
+    for _, it in ipairs(result.items) do parts[#parts + 1] = it.id .. it.action .. (it.goods and "g" or "") end
     table.sort(parts)
     return table.concat(parts, ",")
 end
