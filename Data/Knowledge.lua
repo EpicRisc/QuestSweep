@@ -24,13 +24,26 @@ set(19257, 7928, { 19258, 19259, 19260, 19261, 19262, 19263, 19264, 19265 }) -- 
 set(19267, 7929, { 19268, 19269, 19270, 19271, 19272, 19273, 19274, 19275 }) -- Elementals
 set(19277, 7927, { 19276, 19278, 19279, 19280, 19281, 19282, 19283, 19284 }) -- Portals
 
--- Items no quest asks for, with what they are really for. Their use doesn't end
--- with a level or a quest (a boss summon works on every visit), so they go to the
--- bank, never away. makes: the item this one turns into; once that is held, this
--- one would only make a second.
+-- Items that stay useful, with what they are for. Their use doesn't end with a
+-- level or a quest (a boss summon works on every visit), so they go to the bank,
+-- never away. A quest that still needs one comes first. makes: the item this one
+-- turns into; once that is held, this one would only make a second.
 K.uses = {
     [9240] = { note = L["Summons Gahz'rilla in Zul'Farrak. Not a quest item."] },
     [9241] = { note = L["Becomes the Mallet of Zul'Farrak at the altar in Jintha'Alor. Not a quest item."], makes = 9240 },
+    [22115] = { note = L["Shows ghosts such as Anthion at Stratholme and Bodley at Blackrock Mountain."] }, -- Extra-Dimensional Ghost Revealer
+    [10465] = { note = L["Summons the Avatar of Hakkar in the Temple of Atal'Hakkar."] }, -- Egg of Hakkar: can't be replaced
+    [21986] = { note = L["Summons Theldren in the arena of Blackrock Depths, as often as needed."] }, -- Banner of Provocation
+    [22057] = { note = L["Summons spirit bosses in the level 60 dungeons."] }, -- Brazier of Invocation
+    [22049] = { note = L["Summons spirit bosses in the level 60 dungeons."] }, -- Brazier of Beckoning
+    [22050] = { note = L["Summons spirit bosses in the level 60 dungeons."] }, -- Brazier of Beckoning
+    [22051] = { note = L["Summons spirit bosses in the level 60 dungeons."] }, -- Brazier of Beckoning
+    [22052] = { note = L["Summons spirit bosses in the level 60 dungeons."] }, -- Brazier of Beckoning
+    [11078] = { note = L["Opens a relic coffer in Blackrock Depths."] }, -- Relic Coffer Key
+    [18663] = { note = L["Part of the ritual for the warlocks' Dreadsteed in Dire Maul. Helps other warlocks too."] }, -- J'eevee's Jar
+    [18629] = { note = L["Part of the ritual for the warlocks' Dreadsteed in Dire Maul. Helps other warlocks too."] }, -- Black Lodestone
+    [18670] = { note = L["Part of the ritual for the warlocks' Dreadsteed in Dire Maul. Helps other warlocks too."] }, -- Xorothian Glyphs
+    [5462] = { note = L["Turns its user into a furbolg for 3 minutes. The last quest of its chain gives a toy that does the same."] }, -- Dartol's Rod of Transformation
 }
 
 -- Item IDs that are quest-like but should never be touched by QuestSweep: tools

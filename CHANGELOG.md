@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.3 (2026-12-23)
+
+### Fixed
+- Items that stay useful after their quest were planned for deletion or marked "can go". They now go to the bank, with what they are for:
+  - Extra-Dimensional Ghost Revealer (shows ghosts such as Anthion and Bodley)
+  - Egg of Hakkar, Banner of Provocation, Brazier of Beckoning and Brazier of Invocation (summon bosses)
+  - Relic Coffer Key (Blackrock Depths)
+  - J'eevee's Jar, Black Lodestone and Xorothian Glyphs (the warlocks' Dreadsteed ritual)
+  - Dartol's Rod of Transformation (furbolg form)
+- While a quest still needs one of them, the advice follows that quest, as before.
+
+### Bank helper bar
+- The bar at the bank no longer covers the bank, its row of bag slots or the bags. It finds a free spot next to them and moves along when a window opens or moves. Its text is no longer cut off.
+
+### Safety net
+- Any other item with a Use effect is no longer planned for deletion once its quest is done or closed. It is listed under "Check", and you decide.
+
 ## 1.1.2 (2026-12-12)
 
 ### Ordinary items stay ordinary

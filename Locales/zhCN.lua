@@ -40,6 +40,13 @@ Q.AddLocale("zhCN", {
     -- 知识库
     ["Summons Gahz'rilla in Zul'Farrak. Not a quest item."] = "在祖尔法拉克召唤加兹瑞拉。不是任务物品。",
     ["Becomes the Mallet of Zul'Farrak at the altar in Jintha'Alor. Not a quest item."] = "在辛萨罗的祭坛处变为祖尔法拉克之槌。不是任务物品。",
+    ["Shows ghosts such as Anthion at Stratholme and Bodley at Blackrock Mountain."] = "可看见幽灵，例如斯坦索姆的安泰恩和黑石山的伯德雷。",
+    ["Summons Theldren in the arena of Blackrock Depths, as often as needed."] = "可在黑石深渊的竞技场反复召唤塞尔德林。",
+    ["Summons the Avatar of Hakkar in the Temple of Atal'Hakkar."] = "在阿塔哈卡神庙召唤哈卡的化身。",
+    ["Opens a relic coffer in Blackrock Depths."] = "打开黑石深渊的遗物宝箱。",
+    ["Part of the ritual for the warlocks' Dreadsteed in Dire Maul. Helps other warlocks too."] = "厄运之槌中术士恐惧战马仪式的一部分。对其他术士也有用。",
+    ["Turns its user into a furbolg for 3 minutes. The last quest of its chain gives a toy that does the same."] = "变形为熊怪，持续3分钟。该系列的最后一个任务会奖励效果相同的玩具。",
+    ["Summons spirit bosses in the level 60 dungeons."] = "在60级地下城召唤幽灵首领。",
 
     -- 数据库
     ["QuestieDB is missing. Install the Forever Questie bundle."] = "缺少QuestieDB。需要安装Forever Questie插件包。",
@@ -94,6 +101,7 @@ Q.AddLocale("zhCN", {
     ["Stays useful at any level. Don't delete it: bank it."] = "在任何等级都有用。切勿删除，存入银行即可。",
     ["You already hold %s; this one would only make another."] = "已持有%s；这个只会再做出一个。",
     ["Keys can still open doors - check before deleting."] = "钥匙可能还能开门，删除前先确认。",
+    ["It still has a Use effect - check before deleting whether that stays useful."] = "仍有使用效果，删除前先确认是否还有用。",
 
     -- 分析：操作
     ["Hand in"] = "交付",

@@ -114,6 +114,12 @@ end
 
 function I.Forget(id) info[id] = nil end
 
+-- Does using it do something (the green "Use:" line)? Asked fresh each time: the
+-- client may still be loading the item.
+function I.HasUse(id)
+    return type((Q.Call("C_Item", "GetItemSpell", id))) == "string"
+end
+
 Q.RegisterEvent("GET_ITEM_INFO_RECEIVED", function(_, id, ok)
     if not waiting[id] then return end
     waiting[id] = nil

@@ -15,7 +15,7 @@ QuestSweep looks at every quest item in your bags and your bank and tells you wh
 | **In progress** | A quest in your log still needs it. |
 | **Bank** | You need it later (a higher level, more reputation, a later quest in the chain, the rest of a Darkmoon deck), or QuestSweep doesn't know it. |
 | **Sell** | Other players buy it (auction house) or a merchant pays for it. |
-| **Check / Can go** | Grey quests and things you are past: QuestSweep suggests, you decide. |
+| **Check / Can go** | Grey quests, things you are past, and items you can still use after their quest: QuestSweep suggests, you decide. |
 | **Delete** | The quest is done or closed to you. |
 
 Ordinary items stay ordinary: junkboxes and the like count for a repeatable quest only while it is in your log, and cloth, herbs and potions keep their own bag category. Two options change that.
@@ -42,6 +42,7 @@ In Daylight UI's bags, the Categories view sorts quest items by what to do with 
 - **Unknown items are never deleted.** WoW: Forever adds quests the quest database may not have yet. An item no known quest uses goes to the bank.
 - **Nothing that is worth money is deleted.** It goes to the auction house or a merchant.
 - **Keys stay your call.** They may still open doors after their quest.
+- **So do items you can still use.** An item with a Use effect is never planned for deletion just because its quest is done.
 
 ## In Daylight UI
 
@@ -73,4 +74,4 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Deutsch
 
-QuestSweep räumt die Taschen von Questgegenständen frei: was abgegeben, gestartet, eingelagert, verkauft oder gelöscht werden kann, mit Route zu jedem Quest-NPC. Der Plan zeigt immer den aktuellen Stand. Gelöscht wird nur per Klick. Unbekannte Gegenstände und alles, was Geld bringt, schlägt QuestSweep nie zum Löschen vor. Befehl: `/qs`.
+QuestSweep räumt die Taschen von Questgegenständen frei: was abgegeben, gestartet, eingelagert, verkauft oder gelöscht werden kann, mit Route zu jedem Quest-NPC. Der Plan zeigt immer den aktuellen Stand. Gelöscht wird nur per Klick. Unbekannte Gegenstände und alles, was Geld bringt, schlägt QuestSweep nie zum Löschen vor. Was sich nach der Quest noch benutzen lässt, kommt in die Bank oder zur Prüfung. Befehl: `/qs`.

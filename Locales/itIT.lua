@@ -40,6 +40,13 @@ Q.AddLocale("itIT", {
     -- Conoscenze
     ["Summons Gahz'rilla in Zul'Farrak. Not a quest item."] = "Evoca Gahz'rilla a Zul'Farrak. Non è un oggetto delle missioni.",
     ["Becomes the Mallet of Zul'Farrak at the altar in Jintha'Alor. Not a quest item."] = "Diventa il Mallet of Zul'Farrak presso l'altare di Jintha'Alor. Non è un oggetto delle missioni.",
+    ["Shows ghosts such as Anthion at Stratholme and Bodley at Blackrock Mountain."] = "Mostra fantasmi come Anthion a Stratholme e Bodley a Blackrock Mountain.",
+    ["Summons Theldren in the arena of Blackrock Depths, as often as needed."] = "Evoca Theldren nell'arena di Blackrock Depths, tutte le volte che serve.",
+    ["Summons the Avatar of Hakkar in the Temple of Atal'Hakkar."] = "Evoca l'Avatar of Hakkar nel Temple of Atal'Hakkar.",
+    ["Opens a relic coffer in Blackrock Depths."] = "Apre un forziere delle reliquie a Blackrock Depths.",
+    ["Part of the ritual for the warlocks' Dreadsteed in Dire Maul. Helps other warlocks too."] = "Parte del rituale per il Dreadsteed degli stregoni a Dire Maul. Utile anche ad altri stregoni.",
+    ["Turns its user into a furbolg for 3 minutes. The last quest of its chain gives a toy that does the same."] = "Trasforma in un furbolg per 3 minuti. L'ultima missione della serie dà un giocattolo con lo stesso effetto.",
+    ["Summons spirit bosses in the level 60 dungeons."] = "Evoca boss spettrali nelle spedizioni di livello 60.",
 
     -- Database
     ["QuestieDB is missing. Install the Forever Questie bundle."] = "QuestieDB non trovato. Serve il pacchetto Forever Questie.",
@@ -94,6 +101,7 @@ Q.AddLocale("itIT", {
     ["Stays useful at any level. Don't delete it: bank it."] = "Resta utile a qualsiasi livello. Non eliminare: mettere in banca.",
     ["You already hold %s; this one would only make another."] = "C'è già un esemplare di %s; questo ne formerebbe solo un altro.",
     ["Keys can still open doors - check before deleting."] = "Le chiavi potrebbero ancora aprire porte – controllare prima di eliminare.",
+    ["It still has a Use effect - check before deleting whether that stays useful."] = "Ha ancora un effetto d'uso: controllare prima di eliminare se resta utile.",
 
     -- Analisi: azioni
     ["Hand in"] = "Consegnare",

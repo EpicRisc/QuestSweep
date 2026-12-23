@@ -40,6 +40,13 @@ Q.AddLocale("ptBR", {
     -- Conhecimento
     ["Summons Gahz'rilla in Zul'Farrak. Not a quest item."] = "Invoca Gahz'rilla em Zul'Farrak. Não é um item de missão.",
     ["Becomes the Mallet of Zul'Farrak at the altar in Jintha'Alor. Not a quest item."] = "Transforma-se no Mallet of Zul'Farrak no altar de Jintha'Alor. Não é um item de missão.",
+    ["Shows ghosts such as Anthion at Stratholme and Bodley at Blackrock Mountain."] = "Mostra fantasmas como Anthion em Stratholme e Bodley na Montanha Rocha Negra.",
+    ["Summons Theldren in the arena of Blackrock Depths, as often as needed."] = "Invoca Theldren na arena do Abismo Rocha Negra quantas vezes for preciso.",
+    ["Summons the Avatar of Hakkar in the Temple of Atal'Hakkar."] = "Invoca o Avatar de Hakkar no Templo de Atal'Hakkar.",
+    ["Opens a relic coffer in Blackrock Depths."] = "Abre uma arca de relíquias no Abismo Rocha Negra.",
+    ["Part of the ritual for the warlocks' Dreadsteed in Dire Maul. Helps other warlocks too."] = "Parte do ritual do corcel medonho dos bruxos em Gládio Cruel. Também serve para outros bruxos.",
+    ["Turns its user into a furbolg for 3 minutes. The last quest of its chain gives a toy that does the same."] = "Transforma em um furbolg por 3 minutos. A última missão da série dá um brinquedo com o mesmo efeito.",
+    ["Summons spirit bosses in the level 60 dungeons."] = "Invoca chefes espectrais nas masmorras de nível 60.",
 
     -- Banco de dados
     ["QuestieDB is missing. Install the Forever Questie bundle."] = "Falta o QuestieDB. Instalar o pacote Forever Questie.",
@@ -94,6 +101,7 @@ Q.AddLocale("ptBR", {
     ["Stays useful at any level. Don't delete it: bank it."] = "Continua útil em qualquer nível. Não excluir: guardar no banco.",
     ["You already hold %s; this one would only make another."] = "%s já está disponível; isto só formaria mais uma unidade.",
     ["Keys can still open doors - check before deleting."] = "Chaves ainda podem abrir portas – verificar antes de excluir.",
+    ["It still has a Use effect - check before deleting whether that stays useful."] = "Ainda tem um efeito de uso: verificar antes de excluir se continua útil.",
 
     -- Análise: ações
     ["Hand in"] = "Entregar",

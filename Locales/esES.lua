@@ -40,6 +40,13 @@ local words = {
     -- Conocimiento
     ["Summons Gahz'rilla in Zul'Farrak. Not a quest item."] = "Invoca a Gahz'rilla en Zul'Farrak. No es un objeto de misión.",
     ["Becomes the Mallet of Zul'Farrak at the altar in Jintha'Alor. Not a quest item."] = "Se convierte en el Mazo de Zul'Farrak en el altar de Jintha'Alor. No es un objeto de misión.",
+    ["Shows ghosts such as Anthion at Stratholme and Bodley at Blackrock Mountain."] = "Muestra fantasmas como Anthion en Stratholme y Bodley en Montaña Roca Negra.",
+    ["Summons Theldren in the arena of Blackrock Depths, as often as needed."] = "Invoca a Theldren en la arena de Profundidades de Roca Negra tantas veces como haga falta.",
+    ["Summons the Avatar of Hakkar in the Temple of Atal'Hakkar."] = "Invoca al Avatar de Hakkar en el Templo de Atal'Hakkar.",
+    ["Opens a relic coffer in Blackrock Depths."] = "Abre un arca de reliquias en Profundidades de Roca Negra.",
+    ["Part of the ritual for the warlocks' Dreadsteed in Dire Maul. Helps other warlocks too."] = "Parte del ritual del corcel de la muerte de los brujos en La Masacre. También sirve a otros brujos.",
+    ["Turns its user into a furbolg for 3 minutes. The last quest of its chain gives a toy that does the same."] = "Transforma en fúrbolg durante 3 minutos. La última misión de la cadena da un juguete con el mismo efecto.",
+    ["Summons spirit bosses in the level 60 dungeons."] = "Invoca jefes espectrales en las mazmorras de nivel 60.",
 
     -- Base de datos
     ["QuestieDB is missing. Install the Forever Questie bundle."] = "Falta QuestieDB. Instalar el paquete Forever Questie.",
@@ -94,6 +101,7 @@ local words = {
     ["Stays useful at any level. Don't delete it: bank it."] = "Sigue siendo útil a cualquier nivel. No eliminarlo: guardarlo en el banco.",
     ["You already hold %s; this one would only make another."] = "%s ya está disponible; con esto solo se formaría una unidad más.",
     ["Keys can still open doors - check before deleting."] = "Las llaves aún pueden abrir puertas – comprobar antes de eliminar.",
+    ["It still has a Use effect - check before deleting whether that stays useful."] = "Todavía tiene un efecto de uso: comprobar antes de eliminar si sigue siendo útil.",
 
     -- Análisis: acciones
     ["Hand in"] = "Entregar",

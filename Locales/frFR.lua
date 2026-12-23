@@ -40,6 +40,13 @@ Q.AddLocale("frFR", {
     -- Connaissances
     ["Summons Gahz'rilla in Zul'Farrak. Not a quest item."] = "Invoque Gahz'rilla à Zul'Farrak. Pas un objet de quête.",
     ["Becomes the Mallet of Zul'Farrak at the altar in Jintha'Alor. Not a quest item."] = "Devient le Maillet de Zul'Farrak à l'autel de Jintha'Alor. Pas un objet de quête.",
+    ["Shows ghosts such as Anthion at Stratholme and Bodley at Blackrock Mountain."] = "Rend visibles des fantômes comme Anthion à Stratholme et Bodley au Mont Blackrock.",
+    ["Summons Theldren in the arena of Blackrock Depths, as often as needed."] = "Invoque Theldren dans l'arène des Profondeurs de Blackrock, autant de fois que nécessaire.",
+    ["Summons the Avatar of Hakkar in the Temple of Atal'Hakkar."] = "Invoque l'Avatar d'Hakkar dans le temple d'Atal'Hakkar.",
+    ["Opens a relic coffer in Blackrock Depths."] = "Ouvre un coffret à relique dans les Profondeurs de Blackrock.",
+    ["Part of the ritual for the warlocks' Dreadsteed in Dire Maul. Helps other warlocks too."] = "Élément du rituel du destrier de l'effroi des démonistes à Hache-tripes. Sert aussi à d'autres démonistes.",
+    ["Turns its user into a furbolg for 3 minutes. The last quest of its chain gives a toy that does the same."] = "Transforme en furbolg pendant 3 minutes. La dernière quête de la suite donne un jouet au même effet.",
+    ["Summons spirit bosses in the level 60 dungeons."] = "Invoque des boss fantômes dans les donjons de niveau 60.",
 
     -- Base de données
     ["QuestieDB is missing. Install the Forever Questie bundle."] = "QuestieDB est absent. Le pack Forever Questie est nécessaire.",
@@ -94,6 +101,7 @@ Q.AddLocale("frFR", {
     ["Stays useful at any level. Don't delete it: bank it."] = "Reste utile à tout niveau. Ne pas supprimer : à mettre en banque.",
     ["You already hold %s; this one would only make another."] = "Déjà un exemplaire de %s ; celui-ci n'en formerait qu'un de plus.",
     ["Keys can still open doors - check before deleting."] = "Les clés ouvrent peut-être encore des portes – vérifier avant de supprimer.",
+    ["It still has a Use effect - check before deleting whether that stays useful."] = "A encore un effet « Utiliser » : vérifier avant de supprimer s'il reste utile.",
 
     -- Analyse : actions
     ["Hand in"] = "Rendre",

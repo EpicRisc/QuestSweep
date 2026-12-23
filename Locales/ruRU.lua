@@ -40,6 +40,13 @@ Q.AddLocale("ruRU", {
     -- Особые предметы
     ["Summons Gahz'rilla in Zul'Farrak. Not a quest item."] = "Призывает Газ'риллу в Зул'Фарраке. Не предмет для задания.",
     ["Becomes the Mallet of Zul'Farrak at the altar in Jintha'Alor. Not a quest item."] = "У алтаря в Джинта'Алоре становится Молотом Зул'Фаррака. Не предмет для задания.",
+    ["Shows ghosts such as Anthion at Stratholme and Bodley at Blackrock Mountain."] = "Показывает призраков, например Антиона у Стратхольма и Бодли у Черной горы.",
+    ["Summons Theldren in the arena of Blackrock Depths, as often as needed."] = "Вызывает Телдрена на арене Глубин Черной горы сколько угодно раз.",
+    ["Summons the Avatar of Hakkar in the Temple of Atal'Hakkar."] = "Вызывает Аватару Хаккара в храме Атал'Хаккара.",
+    ["Opens a relic coffer in Blackrock Depths."] = "Открывает древний сундук в Глубинах Черной горы.",
+    ["Part of the ritual for the warlocks' Dreadsteed in Dire Maul. Helps other warlocks too."] = "Часть ритуала призыва коня погибели чернокнижников в Забытом Городе. Пригодится и другим чернокнижникам.",
+    ["Turns its user into a furbolg for 3 minutes. The last quest of its chain gives a toy that does the same."] = "Превращает в фурболга на 3 минуты. За последнее задание цепочки дают игрушку с тем же эффектом.",
+    ["Summons spirit bosses in the level 60 dungeons."] = "Вызывает призрачных боссов в подземельях 60-го уровня.",
 
     -- База данных
     ["QuestieDB is missing. Install the Forever Questie bundle."] = "QuestieDB не найдена. Требуется пакет Forever Questie.",
@@ -94,6 +101,7 @@ Q.AddLocale("ruRU", {
     ["Stays useful at any level. Don't delete it: bank it."] = "Остаётся полезным на любом уровне. Не удалять: в банк.",
     ["You already hold %s; this one would only make another."] = "%s уже есть; из этого получится только ещё один экземпляр.",
     ["Keys can still open doors - check before deleting."] = "Ключи ещё могут открывать двери – проверить перед удалением.",
+    ["It still has a Use effect - check before deleting whether that stays useful."] = "Его ещё можно использовать – перед удалением проверить, не пригодится ли он.",
 
     -- Анализ: действия
     ["Hand in"] = "Сдать",

@@ -149,11 +149,13 @@ BINDING_NAME_QUESTSWEEP_TOGGLE = L["Open or close QuestSweep"]
 ----------------------------------------------------------------------------
 
 local helper
+local placeHelper
 
 local function buildHelper()
     helper = CreateFrame("Frame", "QuestSweepBankHelper", UIParent)
     helper:SetSize(420, 46)
-    helper:SetFrameStrata("HIGH")
+    -- Daylight UI's windows live on MEDIUM; the bar sits beside them, not above.
+    helper:SetFrameStrata("MEDIUM")
     helper:SetClampedToScreen(true)
     helper:Hide()
     API.Skin(helper, { window = true })
@@ -174,14 +176,75 @@ local function buildHelper()
         if not step then return end
         Q.Act.Move(step.items, "bank", function() Q.Act.Move(step.fetch, "bags") end)
     end)
-    helper.text:SetPoint("RIGHT", helper.go, "LEFT", -10, 0)
+    -- The bank or the bags may open, close or move while it shows: keep clear of them.
+    helper:SetScript("OnUpdate", function(self, elapsed)
+        self.wait = (self.wait or 0) - elapsed
+        if self.wait > 0 then return end
+        self.wait = 0.25
+        placeHelper()
+    end)
 end
 
-local function placeHelper()
-    local bank = (API.GetFrame and API.GetFrame("bank")) or BankFrame
+-- Where a frame sits, in UIParent's units; nil while it isn't shown.
+local function boxOf(f)
+    if not (type(f) == "table" and f.IsVisible and f:IsVisible()) then return nil end
+    local l, b, w, h = f:GetLeft(), f:GetBottom(), f:GetWidth(), f:GetHeight()
+    if not (l and b and w and h) then return nil end
+    local s = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    return { l = l * s, b = b * s, r = (l + w) * s, t = (b + h) * s }
+end
+
+-- A window with all it shows around itself, such as the strip of bag slots over
+-- the bank: one box around the lot. Only read, never touched.
+local function extentOf(f)
+    local box = boxOf(f)
+    if not box then return nil end
+    local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
+    pcall(function()
+        for _, c in ipairs({ f:GetChildren() }) do
+            local cb = boxOf(c)
+            -- Something as big as the screen isn't part of the window's look.
+            if cb and not (cb.r - cb.l >= sw * 0.9 and cb.t - cb.b >= sh * 0.9) then
+                box.l, box.b = math.min(box.l, cb.l), math.min(box.b, cb.b)
+                box.r, box.t = math.max(box.r, cb.r), math.max(box.t, cb.t)
+            end
+        end
+    end)
+    return box
+end
+
+local function overlaps(a, b)
+    return a.l < b.r and b.l < a.r and a.b < b.t and b.b < a.t
+end
+
+local GAP = 6
+
+-- Next to the bank or the bags, never on them: above the bank, below it, then
+-- above or below the bags, each lined up left or right. The first free spot on
+-- the screen wins; with none, the top of the screen.
+function placeHelper()
+    local bank = extentOf((API.GetFrame and API.GetFrame("bank")) or BankFrame)
+    local bags = extentOf(API.GetFrame and API.GetFrame("bags"))
+    local w, h = helper:GetWidth(), helper:GetHeight()
+    local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
+    local x, y
+    for _, f in ipairs({ bank or false, bags or false }) do
+        if f then
+            for _, t in ipairs({ { f.l, f.t + GAP }, { f.r - w, f.t + GAP }, { f.l, f.b - GAP - h }, { f.r - w, f.b - GAP - h } }) do
+                local box = { l = t[1], b = t[2], r = t[1] + w, t = t[2] + h }
+                local free = box.l >= 0 and box.b >= 0 and box.r <= sw and box.t <= sh
+                    and not (bank and overlaps(box, bank)) and not (bags and overlaps(box, bags))
+                if free then x, y = t[1], t[2] break end
+            end
+        end
+        if x then break end
+    end
+    local at = x and (math.floor(x) .. ":" .. math.floor(y)) or "top"
+    if at == helper.at then return end
+    helper.at = at
     helper:ClearAllPoints()
-    if bank and bank.IsShown and bank:IsShown() then
-        helper:SetPoint("BOTTOMLEFT", bank, "TOPLEFT", 0, 6)
+    if x then
+        helper:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y)
     else
         helper:SetPoint("TOP", UIParent, "TOP", 0, -120)
     end
@@ -202,6 +265,11 @@ local function updateHelper()
     helper.go:SetShown(#step.items + #step.fetch > 0)
     helper.go.SetOff(Q.Act.busy ~= nil)
     helper.go.text:SetText(Q.Act.busy and L["Moving..."] or L["Deposit & fetch"])
+    -- As wide as its words: nothing cut off.
+    local tw = helper.text.GetUnboundedStringWidth and helper.text:GetUnboundedStringWidth() or helper.text:GetStringWidth()
+    local buttons = helper.open:GetWidth() + (#step.items + #step.fetch > 0 and helper.go:GetWidth() + 6 or 0)
+    helper:SetWidth(math.max(260, math.ceil(12 + 22 + 10 + (tw or 0) + 10 + buttons + 10)))
+    helper.at = nil
     placeHelper()
     helper:Show()
 end

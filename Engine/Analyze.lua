@@ -471,8 +471,9 @@ local function analyzeItem(r, ctx)
             item.why = string.format(L["A piece of %s: %d of %d so far."], wholeName, held, total)
         end
         item.quest = item.quest or piece.quest
-    elseif use and not top then
-        item.unknown = nil
+    elseif use and (not top or top.action == "delete" or top.action == "suggest") then
+        -- Its quests are behind the player, its use isn't.
+        item.unknown, item.quest = nil, nil
         local made = use.makes and Q.Inv.items[use.makes]
         if made and (made.bags + made.bank) > 0 then
             item.action = "suggest"
@@ -502,6 +503,12 @@ local function analyzeItem(r, ctx)
     if facts.pending and (item.action == "delete" or item.action == "suggest") then
         item.action = "review"
         item.why = L["The game is still loading this item - one moment."]
+    end
+    -- The safety net under Knowledge.uses: what can still be used may outlast its
+    -- quest, so it is a question, not a deletion.
+    if item.action == "delete" and Q.Inv.HasUse(r.id) then
+        item.action = "review"
+        item.why = item.why .. " " .. L["It still has a Use effect - check before deleting whether that stays useful."]
     end
 
     -- Extra copies beyond what the quests still ask for.

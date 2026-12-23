@@ -40,6 +40,13 @@ Q.AddLocale("koKR", {
     -- 특수 아이템
     ["Summons Gahz'rilla in Zul'Farrak. Not a quest item."] = "줄파락에서 가즈릴라를 소환합니다. 퀘스트 아이템이 아닙니다.",
     ["Becomes the Mallet of Zul'Farrak at the altar in Jintha'Alor. Not a quest item."] = "진타알로의 제단에서 줄파락의 망치가 됩니다. 퀘스트 아이템이 아닙니다.",
+    ["Shows ghosts such as Anthion at Stratholme and Bodley at Blackrock Mountain."] = "스트라솔름의 안시온, 검은바위 산의 보들리 같은 유령을 보여 줍니다.",
+    ["Summons Theldren in the arena of Blackrock Depths, as often as needed."] = "검은바위 나락의 투기장에서 텔드렌을 몇 번이든 소환합니다.",
+    ["Summons the Avatar of Hakkar in the Temple of Atal'Hakkar."] = "아탈학카르 신전에서 학카르의 화신을 소환합니다.",
+    ["Opens a relic coffer in Blackrock Depths."] = "검은바위 나락의 유물 금고를 엽니다.",
+    ["Part of the ritual for the warlocks' Dreadsteed in Dire Maul. Helps other warlocks too."] = "혈투의 전장에서 흑마법사의 공포마를 얻는 의식에 쓰입니다. 다른 흑마법사에게도 유용합니다.",
+    ["Turns its user into a furbolg for 3 minutes. The last quest of its chain gives a toy that does the same."] = "3분 동안 펄볼그로 변신합니다. 연계 퀘스트의 마지막 퀘스트에서 같은 효과의 장난감을 줍니다.",
+    ["Summons spirit bosses in the level 60 dungeons."] = "60레벨 던전에서 유령 우두머리를 소환합니다.",
 
     -- 데이터베이스
     ["QuestieDB is missing. Install the Forever Questie bundle."] = "QuestieDB가 없음. Forever Questie 번들 필요.",
@@ -94,6 +101,7 @@ Q.AddLocale("koKR", {
     ["Stays useful at any level. Don't delete it: bank it."] = "레벨과 관계없이 계속 쓸모 있음. 삭제 금지: 은행에 보관.",
     ["You already hold %s; this one would only make another."] = "이미 보유: %s. 이것으로는 하나 더 생길 뿐.",
     ["Keys can still open doors - check before deleting."] = "열쇠는 아직 문을 열 수도 있음 – 삭제 전에 확인.",
+    ["It still has a Use effect - check before deleting whether that stays useful."] = "아직 사용 효과가 있음 - 삭제하기 전에 계속 쓸모가 있는지 확인.",
 
     -- 분석: 행동
     ["Hand in"] = "보고",

@@ -40,6 +40,13 @@ Q.AddLocale("deDE", {
     -- Wissen
     ["Summons Gahz'rilla in Zul'Farrak. Not a quest item."] = "Ruft Gahz'rilla in Zul'Farrak herbei. Kein Questgegenstand.",
     ["Becomes the Mallet of Zul'Farrak at the altar in Jintha'Alor. Not a quest item."] = "Wird am Altar in Jintha'Alor zum Schlaghammer von Zul'Farrak. Kein Questgegenstand.",
+    ["Shows ghosts such as Anthion at Stratholme and Bodley at Blackrock Mountain."] = "Zeigt Geister wie Anthion vor Stratholme und Bodley am Blackrock.",
+    ["Summons Theldren in the arena of Blackrock Depths, as often as needed."] = "Ruft Theldren in der Arena der Blackrocktiefen herbei, beliebig oft.",
+    ["Summons the Avatar of Hakkar in the Temple of Atal'Hakkar."] = "Ruft den Avatar von Hakkar im Tempel von Atal'Hakkar herbei.",
+    ["Opens a relic coffer in Blackrock Depths."] = "Öffnet einen Reliktkasten in den Blackrocktiefen.",
+    ["Part of the ritual for the warlocks' Dreadsteed in Dire Maul. Helps other warlocks too."] = "Teil des Rituals für das Schreckensross der Hexenmeister in Düsterbruch. Hilft auch anderen Hexenmeistern.",
+    ["Turns its user into a furbolg for 3 minutes. The last quest of its chain gives a toy that does the same."] = "Verwandelt für 3 Minuten in einen Furbolg. Die letzte Quest der Reihe gibt ein Spielzeug, das dasselbe kann.",
+    ["Summons spirit bosses in the level 60 dungeons."] = "Ruft Geisterbosse in den Dungeons der Stufe 60 herbei.",
 
     -- Datenbank
     ["QuestieDB is missing. Install the Forever Questie bundle."] = "QuestieDB fehlt. Das Forever-Questie-Paket wird gebraucht.",
@@ -94,6 +101,7 @@ Q.AddLocale("deDE", {
     ["Stays useful at any level. Don't delete it: bank it."] = "Bleibt auf jeder Stufe nützlich. Nicht löschen: ab in die Bank.",
     ["You already hold %s; this one would only make another."] = "%s ist schon vorhanden; daraus entstünde nur ein weiteres.",
     ["Keys can still open doors - check before deleting."] = "Schlüssel öffnen vielleicht noch Türen – vor dem Löschen prüfen.",
+    ["It still has a Use effect - check before deleting whether that stays useful."] = "Lässt sich noch benutzen – vor dem Löschen prüfen, ob das nützlich bleibt.",
 
     -- Analyse: Aktionen
     ["Hand in"] = "Abgeben",
