@@ -300,14 +300,159 @@ local function inScope(r, facts, links, ctx)
     return false
 end
 
+-- Numbers the quest texts spell out: "Bring ten Basilisk Brains", "Bringt einen Kor-Edelstein".
+-- Only in the client's own language: "a" is "the" in Portuguese, "ten" is "have" in Spanish.
+local WORDS = {
+    enUS = {
+        a = 1, an = 1, one = 1, two = 2, three = 3, four = 4, five = 5, six = 6, seven = 7, eight = 8,
+        nine = 9, ten = 10, eleven = 11, twelve = 12, fifteen = 15, twenty = 20, thirty = 30,
+    },
+    deDE = {
+        ein = 1, eine = 1, einen = 1, zwei = 2, drei = 3, vier = 4, ["f\195\188nf"] = 5, sechs = 6,
+        sieben = 7, acht = 8, neun = 9, zehn = 10, zwanzig = 20,
+    },
+}
+WORDS.enGB = WORDS.enUS
+
+-- The client's words, or English ones for a text the database has only in English
+-- (every quest on an Italian client, new quests elsewhere). The text is in lower case.
+local function wordsFor(text)
+    local own = WORDS[GetLocale and GetLocale() or "enUS"]
+    if own == WORDS.enUS then return own end
+    if text:find(" the ", 1, true) or text:find(" to ", 1, true) then return WORDS.enUS end
+    return own or {}
+end
+
+-- Small words between a count and a name: "5 pieces of", "10 plantas de".
+local LINKS = { of = true, de = true, di = true, ["do"] = true, da = true, des = true }
+
+-- Plain ASCII on purpose: %s and %p depend on the system's language and may take
+-- a byte inside a UTF-8 letter for a space ("株").
+local function shortGap(gap)
+    if #gap > 20 or gap:find("[,.;:!?]") then return false end
+    local words = {}
+    for w in gap:gmatch("[^ ]+") do words[#words + 1] = w end
+    return #words <= 1 or (#words == 2 and LINKS[words[2]] == true)
+end
+
+-- The number just before a spot in a text: digits or a word, with at most a short
+-- word between ("10 Einheiten Morgenkorn", "10株晨光麦", "ten Basilisk Brains").
+local function numberBefore(text, at)
+    local before = text:sub(math.max(1, at - 40), at - 1)
+    local n, gap = before:match("(%d+)([^%d]*)$")
+    if n and shortGap(gap) then return tonumber(n) end
+    local word = before:match("([^ %d,.;:!?]+) +$")
+    return word and wordsFor(text)[word] or nil
+end
+
+-- Korean puts the count behind the name: "바실리스크 뇌 10개".
+local function numberAfter(text, at)
+    local gap, n = text:sub(at, at + 12):match("^([^%d]*)(%d+)")
+    if n and #gap <= 3 and not gap:find("[,.;:!?]") then return tonumber(n) end
+    return nil
+end
+
+-- Lower case byte by byte, never with string.lower: that follows the system's language
+-- and may change the lead byte of a UTF-8 letter. A-Z, À-Þ, and Cyrillic А-Я and Ё
+-- ("Рассветница" in "10 рассветниц").
+local function fold(s)
+    s = s:gsub("[A-Z]", function(c) return string.char(c:byte() + 32) end)
+    s = s:gsub("\195([\128-\158])", function(c)
+        if c ~= "\151" then return "\195" .. string.char(c:byte() + 32) end
+    end)
+    s = s:gsub("\208([\128-\175])", function(c)
+        local b = c:byte()
+        if b >= 144 and b <= 159 then return "\208" .. string.char(b + 32) end
+        if b >= 160 then return "\209" .. string.char(b - 32) end
+        if b == 129 then return "\209\145" end
+    end)
+    return s
+end
+
 -- A count from quest text, where the log hasn't shown one: "Bringt ... 8 Trollaushärter".
+-- Plurals change the end of a name, and several items may start alike ("Iron Bar",
+-- "Smoky Iron Ingot"): only the spot that matches the name furthest counts. No
+-- number there: unknown, rather than another item's number.
 local function textCount(q, name)
     if not (q and type(name) == "string" and #name >= 4) then return nil end
     local text = type(q.text) == "table" and table.concat(q.text, " ") or q.text
     if type(text) ~= "string" then return nil end
-    local stem = name:sub(1, math.max(4, math.floor(#name * 0.6))):gsub("([%^%$%(%)%%%.%[%]%*%+%-%?])", "%%%1")
-    local n = text:match("(%d+)%s+" .. stem)
-    return tonumber(n)
+    text, name = fold(text), fold(name)
+    local enough = math.max(4, math.floor(#name * 0.6))
+    -- Words split at spaces and hyphens: "Grão-matinal" is "Grãos-matinais" in the plural.
+    local first, last = name:match("^([^ %-]+)[ %-].-([^ %-]+)$")
+    -- ... and a plural may change the last word too: its start is enough.
+    last = last and last:sub(1, math.max(3, math.floor(#last * 0.6)))
+    local spots, bestScore, from = {}, -1, 1
+    while true do
+        local at = text:find(name:sub(1, 4), from, true)
+        if not at then break end
+        local len = 4
+        while len < #name and text:byte(at + len) == name:byte(len + 1) do len = len + 1 end
+        -- The last word close behind: "Barres de mithril" for "Barre de mithril".
+        local tail = last and text:find(last, at + len, true)
+        local follows = len >= #name or (tail and tail <= at + #name + 8) or false
+        if len >= enough or (first and len >= #first and follows) then
+            local score = len * 2 + (follows and 1 or 0)
+            spots[#spots + 1] = { at = at, len = len, score = score, follows = follows }
+            if score > bestScore then bestScore = score end
+        end
+        from = at + 1
+    end
+    local after = GetLocale and GetLocale() == "koKR"
+    local function number(s)
+        if after then return numberAfter(text, s.at + s.len) end
+        return numberBefore(text, s.at)
+    end
+    -- The name may come up more than once ("... samples of Morrowgrain. Bring 10 Morrowgrain").
+    for _, s in ipairs(spots) do
+        if s.score == bestScore then
+            local n = number(s)
+            if n then return n end
+        end
+    end
+    -- The whole name, only in its plural: "10 Poussières d'or ... La Poussière d'or".
+    local best, score = nil, -1
+    for _, s in ipairs(spots) do
+        if s.follows and s.score > score then
+            local n = number(s)
+            if n then best, score = n, s.score end
+        end
+    end
+    return best
+end
+A.TextCount = textCount
+
+-- What a quest asks for: whether anything besides items (creatures, objects,
+-- reputation, a spell), and the items. A fresh table each time.
+function A.Demands(qid)
+    local q = Q.DB.QuestInfo(qid)
+    local o = q and q.objectives
+    local other, items = false, {}
+    if type(o) ~= "table" then return other, items end
+    for i, list in pairs(o) do
+        if i ~= 3 and type(list) == "table" and next(list) then other = true end
+    end
+    for _, it in ipairs(type(o[3]) == "table" and o[3] or {}) do
+        if type(it) == "table" and type(it[1]) == "number" then items[it[1]] = true end
+    end
+    return other, items
+end
+
+-- Another item the quest asks for is neither in the bags nor in the bank.
+local function missesOther(qid, itemID)
+    local _, items = A.Demands(qid)
+    for id in pairs(items) do
+        local r = Q.Inv.items[id]
+        if id ~= itemID and not (r and r.bags + r.bank > 0) then return true end
+    end
+    return false
+end
+
+-- What the quest database leaves out: counts from Data\Counts.lua.
+local function listedCount(qid, itemID)
+    local c = Q.Knowledge.counts and Q.Knowledge.counts[qid]
+    return c and c[itemID] or nil
 end
 
 ----------------------------------------------------------------------------
@@ -383,10 +528,12 @@ local function analyzeItem(r, ctx)
             if not best or A.ORDER[action] < A.ORDER[best] then best, bestWhy, bestRel = action, why, rel end
         end
         local obj = Q.State.Objective(qid, name)
-        local need = obj and obj.need or Q.State.KnownCount(qid, r.id)
+        local need = obj and obj.need or Q.State.KnownCount(qid, r.id) or listedCount(qid, r.id)
         local estimate = nil
         if not need and (bestRel == "o" or bestRel == "x") then
             estimate = textCount(st.info, name)
+            -- One to a slot (a book, a tiara, a sealed letter): a quest asks for that one.
+            if not estimate and not facts.pending and facts.stack == 1 then estimate = 1 end
         end
         local offer = ordinary and isOffer(qid, rels, st) or false
         if offer then
@@ -415,12 +562,40 @@ local function analyzeItem(r, ctx)
         local have = item.bags + item.bank
         if top.action == "active" and top.need and top.need > 0 then
             item.why = item.why .. " " .. string.format(L["%d of %d."], math.min(have, top.need), top.need)
-        elseif top.action == "accept" and (top.need or top.estimate) then
+        elseif top.action == "accept" then
             local need = top.need or top.estimate
-            if have < need then
-                item.why = string.format(L["Take %s: you have %d of %s."], "\"" .. top.status.title .. "\"", have,
-                    top.need and tostring(need) or string.format(L["about %d"], need))
+            local quest = "\"" .. top.status.title .. "\""
+            local other = A.Demands(top.quest)
+            if need and have < need then
+                local of = top.need and tostring(need) or string.format(L["about %d"], need)
+                if top.status.repeatable then
+                    -- Nothing to hand in yet: no stop on the route until there are enough.
+                    item.why = string.format(L["Not enough yet for %s: %d of %s."], quest, have, of)
+                else
+                    item.why = string.format(L["Take %s: you have %d of %s."], quest, have, of)
+                end
+            elseif missesOther(top.quest, r.id) then
+                item.why = string.format(L["Not all of what %s asks for is there yet."], quest)
+            elseif not need and (top.rel == "o" or top.rel == "x" or top.rel == "l") then
+                -- How many it asks for is unknown here: the quest giver's window shows it.
+                item.why = string.format(L["For %s - how many it takes shows at the quest giver."], quest)
+            elseif other and (top.rel == "o" or top.rel == "x" or top.rel == "l") then
+                -- Creatures to kill or the like: more to do than bring it.
+                item.why = string.format(L["Belongs to %s - take the quest."], quest)
             end
+        end
+        -- Too few for every quest that could take it, all of them repeatable: it stays.
+        if item.action == "accept" then
+            local waiting = false
+            for _, l in ipairs(item.links) do
+                if l.action == "accept" and not l.offer then
+                    local need = l.need or l.estimate
+                    local short = (need and have < need) or missesOther(l.quest, r.id)
+                    if not (l.status.repeatable and short) then waiting = false break end
+                    waiting = true
+                end
+            end
+            item.waiting = waiting or nil
         end
     elseif r.starts then
         item.action, item.why, item.quest = "review", L["The game says this starts a quest QuestSweep doesn't know."], r.starts
@@ -602,7 +777,8 @@ function A.Run()
                 bagCounts[item.action] = (bagCounts[item.action] or 0) + 1
                 bagSlots[item.action] = (bagSlots[item.action] or 0) + #item.slots
                 slotsUsed = slotsUsed + #item.slots
-                if item.action ~= "active" and item.action ~= "keep" and item.action ~= "review" then
+                if item.action ~= "active" and item.action ~= "keep" and item.action ~= "review"
+                    and not (item.action == "accept" and item.waiting) then
                     freeing = freeing + #item.slots
                 end
             end

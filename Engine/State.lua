@@ -308,6 +308,28 @@ function S.KnownCount(questID, itemID)
     return Q.db.counts[questID .. ":" .. itemID]
 end
 
+-- The quest window at a quest giver lists what a hand-in takes, with counts: the
+-- game's own word on a quest that isn't in the log. True when it taught something new.
+function S.ReadQuestWindow()
+    if not (GetQuestID and GetNumQuestItems and GetQuestItemInfo) then return false end
+    local questID = Q.Num((GetQuestID()))
+    if not questID or questID <= 0 then return false end
+    local learned = false
+    for i = 1, Q.Num((GetNumQuestItems())) or 0 do
+        local _, _, count, _, _, itemID = GetQuestItemInfo("required", i)
+        itemID, count = Q.Num(itemID), Q.Num(count)
+        if not itemID and GetQuestItemLink then
+            local link = Q.Plain(GetQuestItemLink("required", i))
+            itemID = type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
+        end
+        if itemID and count and count > 0 and S.KnownCount(questID, itemID) ~= count then
+            S.Learn(itemID, questID, count)
+            learned = true
+        end
+    end
+    return learned
+end
+
 ----------------------------------------------------------------------------
 -- Abandoning a quest (from a click)
 ----------------------------------------------------------------------------

@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.5 (2026-12-24)
+
+### Route: hand in only with enough items
+- The route said "Take & hand in" for quests you didn't have enough items for, such as the Scourgestone turn-ins with 5 of 20 Minion's Scourgestones, or Dadanga with too few Bloodpetal Sprouts. A quest is now "Take & hand in" only when your bags and bank hold what it asks for.
+- Repeatable quests you can't finish yet are left out of the route. The window shows how many are still missing, for example "5 of 20".
+- A quest offered by several NPCs, like the Argent Dawn officers, is planned once, at the nearest one.
+- When bags and bank together hold enough, the bank stop fetches the rest first.
+- A quest that asks for several items waits until all of them are there.
+- Items for quests that are still waiting no longer count toward the slots that can be freed.
+
+### How many a quest asks for
+- QuestSweep now knows the counts for about 280 repeatable quests: Scourgestones, Morrowgrain, Bloodpetal Sprouts, Marks of Honor and more.
+- Where its quest data has no count, QuestSweep learns it when you open the quest at the quest giver. Until then such a quest is only "Take", and the window says that the quest giver shows how many it takes.
+- Counts written in the quest text are now also found in the other game languages.
+- QuestSweep can only go by its quest data. Where that data is wrong or missing, a count can still be off: please report such quests.
+
 ## 1.1.4 (2026-12-24)
 
 ### Fixed

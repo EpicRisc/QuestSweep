@@ -95,6 +95,10 @@ Q.RegisterEvent("QUEST_TURNED_IN", function(_, questID)
     Q.State.MarkDone(Q.Num(questID))
     X.LogChanged()
 end)
+-- At a quest giver: the quest window shows how many items a hand-in takes.
+Q.RegisterEvent("QUEST_PROGRESS", function()
+    if Q.State.ReadQuestWindow() then X.Soon(0.3) end
+end)
 Q.RegisterEvent("PLAYER_LEVEL_UP", function() X.Soon(1) end)
 -- Quests open and close with reputation.
 Q.RegisterEvent("UPDATE_FACTION", function() X.Soon(2) end)

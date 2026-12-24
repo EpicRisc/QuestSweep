@@ -20,7 +20,7 @@ QuestSweep looks at every quest item in your bags and your bank and tells you wh
 
 Ordinary items stay ordinary: junkboxes, Soul Shards and the like count only while a quest still needs them (for a repeatable quest: while it is in your log), never as "can go" or as extra copies. Cloth, herbs and potions keep their own bag category. Two options change that.
 
-Then it turns that into a plan, in order: delete, decide, start quests, route, bank, sell. The route runs past every quest giver, the bank and the auction house, with Shortest Path Forever or TomTom.
+Then it turns that into a plan, in order: delete, decide, start quests, route, bank, sell. The route runs past every quest giver, the bank and the auction house, with Shortest Path Forever or TomTom. A quest is handed in on the way only when your bags and bank hold enough items for it; a quest that several NPCs offer is planned once, at the nearest one.
 
 The plan always shows your bags as they are now. It changes with every item you loot, use or move, so there is nothing to start or reset. A bar at the top splits your quest-item slots by what to do with them; hover it for the numbers.
 
@@ -74,4 +74,4 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Deutsch
 
-QuestSweep räumt die Taschen von Questgegenständen frei: was abgegeben, gestartet, eingelagert, verkauft oder gelöscht werden kann, mit Route zu jedem Quest-NPC. Der Plan zeigt immer den aktuellen Stand. Gelöscht wird nur per Klick. Unbekannte Gegenstände und alles, was Geld bringt, schlägt QuestSweep nie zum Löschen vor. Was sich nach der Quest noch benutzen lässt, kommt in die Bank oder zur Prüfung. Gewöhnliche Gegenstände wie Seelensplitter zählen nur, solange eine Quest sie braucht. Befehl: `/qs`.
+QuestSweep räumt die Taschen von Questgegenständen frei: was abgegeben, gestartet, eingelagert, verkauft oder gelöscht werden kann, mit Route zu jedem Quest-NPC. Der Plan zeigt immer den aktuellen Stand. Gelöscht wird nur per Klick. Unbekannte Gegenstände und alles, was Geld bringt, schlägt QuestSweep nie zum Löschen vor. Was sich nach der Quest noch benutzen lässt, kommt in die Bank oder zur Prüfung. Gewöhnliche Gegenstände wie Seelensplitter zählen nur, solange eine Quest sie braucht. Abgeben plant die Route nur, wenn genug Gegenstände da sind. Befehl: `/qs`.
