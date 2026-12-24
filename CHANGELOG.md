@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.4 (2026-12-24)
+
+### Fixed
+- Soul Shards were listed as "can go" once the warlock quest "Components for the Enchanted Gold Bloodrobe" was grey or done. Items the game doesn't call quest items now count only while a quest still needs them. Once all their quests are behind you, they are back in their own bag category, never "can go" or "delete". If other players buy one, it still goes to the sell step. Keys stay a question, as before.
+- Such ordinary items no longer count as extra copies: with a quest that needs 1 Soul Shard, the other 9 are left alone.
+
 ## 1.1.3 (2026-12-23)
 
 ### Fixed

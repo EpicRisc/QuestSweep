@@ -369,7 +369,9 @@ local function analyzeItem(r, ctx)
     local piece = Q.Knowledge.pieces[r.id]
     local use = Q.Knowledge.uses[r.id]
     local chosen = override(r.id)
-    local ordinary = not ctx.repeatables and not isQuestItem(r, facts) and not piece and not use
+    -- plain: an ordinary item. ordinary: one whose repeatable quests are only offers.
+    local plain = not isQuestItem(r, facts) and not piece and not use
+    local ordinary = not ctx.repeatables and plain
 
     -- counted: quests that matter for it. offered: a repeatable quest could still use it.
     local counted, offered, live = false, false, false
@@ -499,6 +501,14 @@ local function analyzeItem(r, ctx)
         item.action = "sell"
         item.why = item.why .. " " .. sellHint(venue, price)
     end
+    -- Every quest that asked for an ordinary item is behind the player, and nobody
+    -- buys it: an ordinary item again, with a use of its own (a warlock's Soul
+    -- Shards). Never "can go" on a quest's word. Keys stay a question: they may
+    -- still open doors.
+    if plain and not chosen and not live and not facts.pending and item.classID ~= CLASS_KEY
+        and (item.action == "delete" or item.action == "suggest") then
+        return nil
+    end
     -- Not loaded yet: its worth is unknown, so nothing is deleted on a guess.
     if facts.pending and (item.action == "delete" or item.action == "suggest") then
         item.action = "review"
@@ -541,6 +551,10 @@ local function analyzeItem(r, ctx)
     -- Trade goods are never "extra": the rest of the stack is for crafting or the market.
     if not chosen and isGoods(r, facts, ctx) then
         item.goods = true
+        item.surplus, item.bankSurplus = nil, nil
+    end
+    -- Nor is any other ordinary item: the rest has a use of its own.
+    if not chosen and plain then
         item.surplus, item.bankSurplus = nil, nil
     end
 
