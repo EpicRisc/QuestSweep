@@ -1,7 +1,7 @@
 -- QuestSweep in Daylight UI's bags: bag categories by action, so the
 -- Categories view sorts quest items into Hand in, Start, In progress, Bank,
--- Sell, Check and Can go, and a mark on the slots where nothing else says it
--- (the Grid view), or everywhere if the player wants.
+-- Sell, Check and Can go (or only Can go), and a mark on the slots where nothing
+-- else says it (the Grid view), or everywhere if the player wants.
 
 local _, Q = ...
 if Q.off then return end
@@ -125,24 +125,44 @@ B.GROUPS = {
     { key = "questsweep_delete", label = L["Quest: can go"], actions = { delete = true } },
 }
 
-local function addGroups()
-    if groupsOn or type(me.AddBagGroup) ~= "function" then return end
-    groupsOn = true
+-- The groups the settings ask for, in B.GROUPS order: all seven, only Can go, or none.
+local function wantedGroups()
+    if Q.Setting("bagGroups") == false then return {} end
+    local only = Q.Setting("bagGroupSet") == "cango" and "questsweep_delete" or nil
+    local list = {}
     for _, g in ipairs(B.GROUPS) do
-        me.AddBagGroup(g.key, { label = g.label, match = function(item)
-            local result = Q.Analyze.result
-            local id = type(item) == "table" and Q.Num(item.itemID)
-            local it = id and result and result.byId[id]
-            -- Trade goods stay in their own category.
-            return it ~= nil and not it.goods and g.actions[it.action] == true
-        end })
+        if not only or g.key == only then list[#list + 1] = g end
     end
+    return list
 end
 
-local function removeGroups()
-    if not groupsOn or type(me.RemoveBagGroup) ~= "function" then return end
-    groupsOn = false
-    for _, g in ipairs(B.GROUPS) do me.RemoveBagGroup(g.key) end
+local added = {}   -- the groups now in Daylight UI's bags, in order
+
+local function addGroup(g)
+    me.AddBagGroup(g.key, { label = g.label, match = function(item)
+        local result = Q.Analyze.result
+        local id = type(item) == "table" and Q.Num(item.itemID)
+        local it = id and result and result.byId[id]
+        -- Trade goods stay in their own category.
+        return it ~= nil and not it.goods and g.actions[it.action] == true
+    end })
+end
+
+-- Daylight UI shows the groups in the order they came: when the choice changes,
+-- take them all away and add the wanted ones again, so Can go stays last.
+local function applyGroups()
+    if type(me.AddBagGroup) ~= "function" then return end
+    local want = wantedGroups()
+    local same = #want == #added
+    for i = 1, #want do
+        if want[i] ~= added[i] then same = false break end
+    end
+    if same then return end
+    if #added > 0 and type(me.RemoveBagGroup) ~= "function" then return end
+    for _, g in ipairs(added) do me.RemoveBagGroup(g.key) end
+    for _, g in ipairs(want) do addGroup(g) end
+    added = want
+    groupsOn = #added > 0
 end
 
 local lastSignature
@@ -155,7 +175,7 @@ local function signature(result)
 end
 
 local function applySettings()
-    if Q.Setting("bagGroups") == false then removeGroups() else addGroups() end
+    applyGroups()
     if API.RefreshBags then Q.Debounce("refreshBags", 0.2, API.RefreshBags) end
     repaint()
 end

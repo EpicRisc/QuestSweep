@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.6 (2026-12-26)
+
+### Bags: just one category if you like
+- New choice in the options (QuestSweep › Bags): "Categories shown". With "Only Can go", the Categories view gets a single QuestSweep category, Quest: can go, with the items that can go. All other quest items stay in their usual category. "All seven" stays the default. Asked for on Discord.
+- The marks on bag slots can be switched off in the same place: "Marks on bag slots" › Off. The tooltip lines stay.
+
 ## 1.1.5 (2026-12-24)
 
 ### Route: hand in only with enough items

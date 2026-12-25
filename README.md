@@ -46,7 +46,7 @@ In Daylight UI's bags, the Categories view sorts quest items by what to do with 
 
 ## In Daylight UI
 
-- Bag categories for the Categories view: Quest: hand in, start, in progress, for the bank, sell, check, can go.
+- Bag categories for the Categories view: Quest: hand in, start, in progress, for the bank, sell, check, can go. Or just one: Quest: can go.
 - Marks on bag slots: automatic by default (a small dot in the Grid view only), or subtle, full or off.
 - Item tooltip lines, a quest menu entry, a data text and a bank helper.
 
@@ -74,4 +74,4 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Deutsch
 
-QuestSweep räumt die Taschen von Questgegenständen frei: was abgegeben, gestartet, eingelagert, verkauft oder gelöscht werden kann, mit Route zu jedem Quest-NPC. Der Plan zeigt immer den aktuellen Stand. Gelöscht wird nur per Klick. Unbekannte Gegenstände und alles, was Geld bringt, schlägt QuestSweep nie zum Löschen vor. Was sich nach der Quest noch benutzen lässt, kommt in die Bank oder zur Prüfung. Gewöhnliche Gegenstände wie Seelensplitter zählen nur, solange eine Quest sie braucht. Abgeben plant die Route nur, wenn genug Gegenstände da sind. Befehl: `/qs`.
+QuestSweep räumt die Taschen von Questgegenständen frei: was abgegeben, gestartet, eingelagert, verkauft oder gelöscht werden kann, mit Route zu jedem Quest-NPC. Der Plan zeigt immer den aktuellen Stand. Gelöscht wird nur per Klick. Unbekannte Gegenstände und alles, was Geld bringt, schlägt QuestSweep nie zum Löschen vor. Was sich nach der Quest noch benutzen lässt, kommt in die Bank oder zur Prüfung. Gewöhnliche Gegenstände wie Seelensplitter zählen nur, solange eine Quest sie braucht. Abgeben plant die Route nur, wenn genug Gegenstände da sind. In den Taschen gibt es auf Wunsch nur eine Kategorie: „Quest: kann weg“. Befehl: `/qs`.

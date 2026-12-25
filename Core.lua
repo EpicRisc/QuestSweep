@@ -187,6 +187,7 @@ Q.SETTINGS = {
     badgeStyle = "auto",    -- marks on bag slots: auto (only where no category says it) | subtle | full | off
     badgeCorner = "TOPLEFT",
     bagGroups = true,       -- bag categories by action
+    bagGroupSet = "all",    -- which of them: all | cango (only Can go)
     tooltip = true,         -- lines on item tooltips
     greyDelete = true,      -- suggest deleting items for grey quests
     sell = true,            -- sell what is worth money instead of deleting it
