@@ -270,9 +270,17 @@ local function isQuestItem(r, facts)
     return facts.classID == CLASS_QUEST or facts.bindType == BIND_QUEST or r.isQuestItem or r.starts ~= nil
 end
 
+-- Soul Shards, Holy Candles, Arcane Powder: what a class keeps at hand for its
+-- spells, whatever a quest says about it (Knowledge.reagents).
+local function isReagent(r, facts)
+    return Q.Knowledge.reagents[r.id] == true and not isQuestItem(r, facts)
+end
+
 -- Cloth, ore, herbs, potions: they belong with the other trade goods in the bags,
--- even while a quest in the log needs some of them.
+-- even while a quest in the log needs some of them. Spell reagents too, and those
+-- whatever the option says: they are for the spells.
 local function isGoods(r, facts, ctx)
+    if isReagent(r, facts) then return true end
     if ctx.tradeGoods or r.starts then return false end
     if facts.classID ~= CLASS_TRADE and facts.classID ~= CLASS_CONSUMABLE then return false end
     return facts.bindType ~= BIND_QUEST and facts.bindType ~= BIND_PICKUP
@@ -284,14 +292,17 @@ local function isOffer(qid, rels, st)
     return st.repeatable and not Q.State.log[qid] and not rels.b
 end
 
-local function inScope(r, facts, links, ctx)
+-- chosen: the player's own choice for the item, which a reagent keeps.
+local function inScope(r, facts, links, ctx, chosen)
     if Q.Knowledge.never[r.id] then return false end
     local class = facts.classID
     if isQuestItem(r, facts) then return true end
     if not next(links) then return false end
-    if class == CLASS_KEY or class == CLASS_MISC or class == CLASS_RECIPE then return true end
-    if class == CLASS_TRADE or class == CLASS_CONSUMABLE then
-        if ctx.tradeGoods then return true end
+    local reagent = isReagent(r, facts)
+    if not reagent and (class == CLASS_KEY or class == CLASS_MISC or class == CLASS_RECIPE) then return true end
+    if reagent or class == CLASS_TRADE or class == CLASS_CONSUMABLE then
+        if reagent and chosen then return true end
+        if ctx.tradeGoods and not reagent then return true end
         -- A quest in the log asks for it: worth knowing, never otherwise.
         for qid in pairs(links) do
             if Q.State.log[qid] then return true end
@@ -513,7 +524,7 @@ local function analyzeItem(r, ctx)
         links[o.quest].l = true
         if o.need and o.need > 0 then Q.State.Learn(r.id, o.quest, o.need) end
     end
-    if not inScope(r, facts, links, ctx) then return nil end
+    if not inScope(r, facts, links, ctx, override(r.id)) then return nil end
 
     local item = {
         id = r.id, name = name, link = facts.link or r.link, icon = facts.icon or r.icon,

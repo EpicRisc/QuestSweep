@@ -69,6 +69,21 @@ K.never = {
     [13704] = true,   -- Skeleton Key
 }
 
+-- Spell reagents a class keeps at hand. Like trade goods they count only while a
+-- quest in the log asks for them, and then stay out of the quest categories of the
+-- bags: never banked, never "extra". A list, not the item class: the game files
+-- some quest books under Miscellaneous > Reagent too.
+K.reagents = {}
+for _, id in ipairs({
+    6265, 5565, 16583,                  -- warlock: Soul Shard, Infernal Stone, Demonic Figurine
+    17020, 17031, 17032, 17056,         -- mage: Arcane Powder, Runes of Teleportation and Portals, Light Feather
+    17028, 17029,                       -- priest: Holy Candle, Sacred Candle
+    17033, 21177,                       -- paladin: Symbol of Divinity, Symbol of Kings
+    17030, 17057, 17058,                -- shaman: Ankh, Shiny Fish Scales, Fish Oil
+    17021, 17026, 17034, 17035, 17036, 17037, 17038, -- druid: Wild Berries, Wild Thornroot, seeds
+    5140, 5530, 2928, 2930, 5173, 8923, 8924, -- rogue: Flash and Blinding Powder, poison reagents
+}) do K.reagents[id] = true end
+
 -- The Darkmoon Faire's people. QuestieDB places them in Elwynn Forest and in
 -- Mulgore at once; they stand in one of them for one week a month, by turns
 -- (Data\Provider.lua, DB.Faire).

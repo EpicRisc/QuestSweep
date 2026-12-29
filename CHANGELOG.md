@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.8 (2026-12-30)
+
+### Class reagents stay in the bags
+- Warlocks below level 50 found their Soul Shards in "Quest: for the bank", because the warlock quest "Components for the Enchanted Gold Bloodrobe" asks for one. Reported on Discord.
+- Class reagents (Soul Shards, candles, Light Feathers, Arcane Powder, runes, symbols, seeds, powders and poison reagents) now work like cloth and herbs: QuestSweep lists them only while a quest in your log asks for them, leaves them in their usual bag category, and never suggests banking or selling them or counts them as extra. Your own choice for an item still counts.
+
 ## 1.1.7 (2026-12-29)
 
 ### Darkmoon Faire
