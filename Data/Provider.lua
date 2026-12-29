@@ -308,15 +308,73 @@ function DB.MapName(map)
     return type(info) == "table" and info.name or nil
 end
 
+----------------------------------------------------------------------------
+-- The Darkmoon Faire
+----------------------------------------------------------------------------
+
+-- In town for a week from the Monday after a month's first Friday, 04:00 realm
+-- time: in odd months in Elwynn Forest, in even months in Mulgore (Classic's
+-- schedule, which WoW Forever keeps).
+DB.ELWYNN, DB.MULGORE = 12, 215
+
+local function realmNow()
+    local t = Q.Call("C_DateAndTime", "GetCurrentCalendarTime")
+    if type(t) == "table" and Q.Num(t.year) and Q.Num(t.monthDay) then
+        return { year = t.year, month = t.month, day = t.monthDay, hour = t.hour or 0, min = t.minute or 0 }
+    end
+    local d = date("*t")
+    return { year = d.year, month = d.month, day = d.day, hour = d.hour, min = d.min }
+end
+
+-- The day of a month the faire opens, and where it stands that month.
+local function faireMonth(year, month)
+    local wday = date("*t", time({ year = year, month = month, day = 1, hour = 12 })).wday  -- 1 = Sunday
+    local friday = 1 + (6 - wday) % 7
+    return friday + 3, month % 2 == 1 and DB.ELWYNN or DB.MULGORE
+end
+
+-- This week's faire, or else the next: { on, area, year, month, day (opens),
+-- last (its last full day; it closes at 04:00 the morning after) }.
+-- now: { year, month, day, hour, min } in realm time, for tests; else the clock.
+function DB.Faire(now)
+    now = now or DB.now or realmNow()
+    local y, m = now.year, now.month
+    local first, area = faireMonth(y, m)
+    local since = ((now.day - first) * 24 + (now.hour or 0) - 4) * 60 + (now.min or 0)
+    local on = since >= 0 and since < 7 * 24 * 60
+    if not on and since >= 0 then
+        m = m + 1
+        if m > 12 then m, y = 1, y + 1 end
+        first, area = faireMonth(y, m)
+    end
+    return { on = on, area = area, year = y, month = m, day = first, last = first + 6 }
+end
+
+-- The faire, when every NPC in a quest's startedBy or finishedBy belongs to it; else nil.
+function DB.FaireOnly(qid, field)
+    local q = DB.QuestInfo(qid)
+    local by = q and q[field]
+    local npcs = type(by) == "table" and by[1]
+    if type(npcs) ~= "table" or not npcs[1] then return nil end
+    if type(by[2]) == "table" and by[2][1] then return nil end
+    for _, id in ipairs(npcs) do
+        if not Q.Knowledge.faire[id] then return nil end
+    end
+    return DB.Faire()
+end
+
 -- Where an NPC or object stands: a list of { map, x, y (0-1), area }.
 -- inside is the area of a dungeon it stands in, when it has no outdoor spot.
+-- The faire's people stand only where the faire is, and nowhere between faires.
 function DB.Spots(kind, id)
     local read = kind == "object" and DB.Object or DB.Npc
     local spots, inside = {}, nil
+    local faire = kind ~= "object" and Q.Knowledge.faire[id] and DB.Faire()
+    if faire and not faire.on then return spots, nil end
     local spawns = read(id, "spawns")
     if type(spawns) == "table" then
         for area, list in pairs(spawns) do
-            local map = DB.UiMap(area)
+            local map = (not faire or area == faire.area) and DB.UiMap(area)
             for _, c in ipairs(list) do
                 if type(c) == "table" and type(c[1]) == "number" and c[1] >= 0 and c[2] and c[2] >= 0 then
                     if map then spots[#spots + 1] = { map = map, x = c[1] / 100, y = c[2] / 100, area = area } end
@@ -326,7 +384,7 @@ function DB.Spots(kind, id)
             end
         end
     end
-    if #spots == 0 then
+    if #spots == 0 and not faire then
         local paths = read(id, "waypoints")
         if type(paths) == "table" then
             for area, list in pairs(paths) do
@@ -344,6 +402,10 @@ end
 -- The zone an NPC or object mostly stands in, as a name.
 function DB.ZoneOf(kind, id)
     local read = kind == "object" and DB.Object or DB.Npc
+    if kind ~= "object" and Q.Knowledge.faire[id] then
+        local f = DB.Faire()
+        return DB.AreaName(f.area), f.area
+    end
     local area = read(id, "zoneID")
     if type(area) == "number" and area > 0 then return DB.AreaName(area), area end
     local spots, inside = DB.Spots(kind, id)

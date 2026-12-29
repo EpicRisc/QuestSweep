@@ -455,6 +455,17 @@ local function listedCount(qid, itemID)
     return c and c[itemID] or nil
 end
 
+-- A day of the year as the player's language writes it ("4.1.").
+local function dayText(month, day)
+    return (L["{m}/{d}"]:gsub("{m}", tostring(month)):gsub("{d}", tostring(day)))
+end
+A.DayText = dayText
+
+-- The Darkmoon Faire, for a quest only its people give (accept) or take back (turnin).
+local function faireFor(qid, action)
+    return Q.DB.FaireOnly(qid, action == "accept" and "startedBy" or "finishedBy")
+end
+
 ----------------------------------------------------------------------------
 -- The analysis
 ----------------------------------------------------------------------------
@@ -517,6 +528,7 @@ local function analyzeItem(r, ctx)
     -- plain: an ordinary item. ordinary: one whose repeatable quests are only offers.
     local plain = not isQuestItem(r, facts) and not piece and not use
     local ordinary = not ctx.repeatables and plain
+    item.plain = plain or nil
 
     -- counted: quests that matter for it. offered: a repeatable quest could still use it.
     local counted, offered, live = false, false, false
@@ -534,6 +546,20 @@ local function analyzeItem(r, ctx)
             estimate = textCount(st.info, name)
             -- One to a slot (a book, a tiara, a sealed letter): a quest asks for that one.
             if not estimate and not facts.pending and facts.stack == 1 then estimate = 1 end
+        end
+        -- The Darkmoon Faire's quests wait for the faire: to the bank until it
+        -- comes (in the bags, while the quest is in the log).
+        if best == "accept" or best == "turnin" then
+            local f = faireFor(qid, best)
+            if f and not f.on then
+                bestWhy = string.format(L["%s is only at the Darkmoon Faire - next: %s to %s, %s."], "\"" .. st.title .. "\"",
+                    dayText(f.month, f.day), dayText(f.month, f.last), Q.DB.AreaName(f.area) or "?")
+                -- (A quest in the log gets its count below, like any other.)
+                if best == "accept" and need and need > 0 then
+                    bestWhy = bestWhy .. " " .. string.format(L["%d of %d."], math.min(item.bags + item.bank, need), need)
+                end
+                best = best == "accept" and "bank" or "active"
+            end
         end
         local offer = ordinary and isOffer(qid, rels, st) or false
         if offer then
@@ -596,6 +622,14 @@ local function analyzeItem(r, ctx)
                 end
             end
             item.waiting = waiting or nil
+        end
+        -- At the Darkmoon Faire: how long it is still in town.
+        if item.action == "accept" or item.action == "turnin" then
+            local f = faireFor(top.quest, item.action)
+            if f and f.on then
+                item.why = item.why .. " " .. string.format(L["The Darkmoon Faire is there until %s (%s)."],
+                    dayText(f.month, f.last), Q.DB.AreaName(f.area) or "?")
+            end
         end
     elseif r.starts then
         item.action, item.why, item.quest = "review", L["The game says this starts a quest QuestSweep doesn't know."], r.starts

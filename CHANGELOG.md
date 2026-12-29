@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.7 (2026-12-29)
+
+### Darkmoon Faire
+- QuestSweep sent you to Yebb Neblegear in Elwynn Forest even when the Darkmoon Faire wasn't in town. It now knows the faire's schedule: one week a month, from the Monday after the first Friday, in Elwynn Forest in odd months and in Mulgore in even months.
+- Between faires, items for its quests (Soft Bushy Tails, Vibrant Plumes and the like) go to the bank, with the dates and the place of the next faire. The route leaves the faire's people out.
+- While the faire is in town, the route goes to where it actually stands, and the window says how long it stays.
+- QuestSweep now knows how many items each Darkmoon Faire quest asks for, so the window shows "2 of 5".
+- The schedule is worked out, not read from the game. If WoW Forever ever moves the faire, please report it.
+
+### Bank: fetch only what is needed
+- The bank stop took every copy of an item out of the bank, for example all 240 leather for a quest that asks for 7. It now fetches only as many as the quests in your log and on the route ask for, splitting a stack when needed. The rest stays in the bank. Items only a quest uses still come all at once.
+- Quest starters already in your bags are no longer fetched again.
+
 ## 1.1.6 (2026-12-26)
 
 ### Bags: just one category if you like

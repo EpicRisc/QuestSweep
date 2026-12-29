@@ -237,7 +237,7 @@ renderStep.bank = function(step, header)
     if #step.fetch > 0 then
         label(string.format(L["Fetch for the route (%d)"], #step.fetch))
         -- The tag says what it is fetched for; the heading already says "fetch".
-        for _, it in ipairs(step.fetch) do itemRow(it, { count = it.bank }) end
+        for _, it in ipairs(step.fetch) do itemRow(it, { count = it.fetch or it.bank }) end
     end
     if #step.purge > 0 then
         label(string.format(L["Delete from the bank (%d)"], #step.purge))

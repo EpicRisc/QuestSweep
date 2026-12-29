@@ -114,11 +114,47 @@ set({ 7736 }, { [18944] = 2, [3356] = 4, [3857] = 1 }) -- Restoring Fiery Flux S
 set({ 7788, 7871, 7872, 7873, 8291 }, { [20558] = 1 }) -- Vanquish the Invaders!
 set({ 7789, 7874, 7875, 7876, 8294, 8295 }, { [20558] = 1 }) -- Quell the Silverwing Usurpers
 set({ 7838 }, { [18706] = 12 }) -- Arena Grandmaster
+set({ 7881 }, { [2309] = 3 }) -- Carnival Boots
+set({ 7882 }, { [2314] = 3 }) -- Carnival Jerkins
+set({ 7883 }, { [5739] = 3 }) -- The World's Largest Gnome!
+set({ 7884 }, { [8185] = 1 }) -- Crocolisk Boy and the Bearded Murloc
+set({ 7885 }, { [15564] = 8 }) -- Armor Kits
 set({ 7886, 7887, 7888, 7921, 8289, 8292 }, { [19213] = 1 }) -- Talismans of Merit
+set({ 7889 }, { [3240] = 10 }) -- Coarse Weightstone
+set({ 7890 }, { [3486] = 7 }) -- Heavy Grinding Stone
+set({ 7891 }, { [3835] = 3 }) -- Green Iron Bracers
+set({ 7892 }, { [7945] = 1 }) -- Big Black Mace
+set({ 7893 }, { [12644] = 8 }) -- Rituals of Strength
+set({ 7894 }, { [4363] = 5 }) -- Copper Modulator
+set({ 7895 }, { [4375] = 7 }) -- Whirring Bronze Gizmo
+set({ 7896 }, { [9313] = 36 }) -- Green Fireworks
+set({ 7897 }, { [11590] = 6 }) -- Mechanical Repair Kits
+set({ 7898 }, { [15994] = 6 }) -- Thorium Widget
+set({ 7899 }, { [5134] = 5 }) -- Small Furry Paws
+set({ 7900 }, { [11407] = 5 }) -- Torn Bear Pelts
+set({ 7901 }, { [4582] = 5 }) -- Soft Bushy Tails
+set({ 7902 }, { [5117] = 5 }) -- Vibrant Plumes
+set({ 7903 }, { [11404] = 10 }) -- Evil Bat Eyes
 set({ 7922, 7923, 7924, 7925, 8293 }, { [19322] = 1 }) -- Mark of Honor
+set({ 7930 }, { [19182] = 5 }) -- 5 Tickets - Darkmoon Flower
+set({ 7931 }, { [19182] = 5 }) -- 5 Tickets - Minor Darkmoon Prize
+set({ 7932 }, { [19182] = 12 }) -- 12 Tickets - Lesser Darkmoon Prize
+set({ 7933 }, { [19182] = 40 }) -- 40 Tickets - Greater Darkmoon Prize
+set({ 7934 }, { [19182] = 50 }) -- 50 Tickets - Darkmoon Storage Box
+set({ 7935 }, { [19182] = 10 }) -- 10 Tickets - Last Month's Mutton
+set({ 7936 }, { [19182] = 50 }) -- 50 Tickets - Last Year's Mutton
+set({ 7939 }, { [12644] = 8 }) -- More Dense Grinding Stones
+set({ 7940 }, { [19182] = 1200 }) -- 1200 Tickets - Orb of the Darkmoon
+set({ 7941 }, { [15564] = 8 }) -- More Armor Kits
+set({ 7942 }, { [15994] = 6 }) -- More Thorium Widgets
+set({ 7943 }, { [11404] = 10 }) -- More Bat Eyes
+set({ 7946 }, { [11325] = 1 }) -- Spawn of Jubjub
+set({ 7981 }, { [19182] = 1200 }) -- 1200 Tickets - Amulet of the Darkmoon
 set({ 8081, 8124, 8157, 8158, 8159, 8163, 8164, 8165, 8298, 8300 }, { [19725] = 1 }) -- More Resource Crates
 set({ 8195 }, { [19698] = 1, [19699] = 1, [19700] = 1 }) -- Zulian, Razzashi, and Hakkari Coins
 set({ 8196 }, { [19858] = 1 }) -- Essence Mangoes
+set({ 8222 }, { [19933] = 10 }) -- Glowing Scorpid Blood
+set({ 8223 }, { [19933] = 10 }) -- More Glowing Scorpid Blood
 set({ 8238 }, { [19701] = 1, [19702] = 1, [19703] = 1 }) -- Gurubashi, Vilebranch, and Witherbark Coins
 set({ 8239 }, { [19704] = 1, [19705] = 1, [19706] = 1 }) -- Sandfury, Skullsplitter, and Bloodscalp Coins
 set({ 8241 }, { [18944] = 2, [3575] = 4, [3857] = 1 }) -- Restoring Fiery Flux Supplies via Iron

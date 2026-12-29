@@ -68,3 +68,12 @@ K.never = {
     [17191] = true,   -- Scepter of Celebras
     [13704] = true,   -- Skeleton Key
 }
+
+-- The Darkmoon Faire's people. QuestieDB places them in Elwynn Forest and in
+-- Mulgore at once; they stand in one of them for one week a month, by turns
+-- (Data\Provider.lua, DB.Faire).
+K.faire = {}
+for _, id in ipairs({
+    14822, 14823, 14827, 14828, 14829, 14832, 14833, 14841, 14844, 14845, 14846,
+    14847, 14849, 14860, 14864, 14865, 14866, 14867, 14868, 14869, 14871,
+}) do K.faire[id] = true end

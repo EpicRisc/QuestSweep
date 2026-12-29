@@ -239,6 +239,29 @@ local function asks(link)
     return type(n) == "number" and n > 0 and n or nil
 end
 
+-- How many copies to fetch from the bank for the quests; nil for every one.
+-- A quest item has no other use: all of it comes (a repeatable quest takes it
+-- again and again). Trade goods and other ordinary items come only as many as
+-- the quests in the log and on the route ask for, once each: a quest for 7
+-- leather leaves the other 233 in the bank.
+local function fetchCount(it, onRoute)
+    if it.action == "start" then
+        if it.combine then return nil end
+        return math.max(0, math.min(it.bank, 1 - it.bags))
+    end
+    local total, unknown, again = 0, false, false
+    for _, l in ipairs(it.links or {}) do
+        local counts = l.action == "turnin" or l.action == "active" or (l.action == "accept" and onRoute[it])
+        if counts and not l.offer then
+            local n = asks(l)
+            if n then total = total + n else unknown = true end
+            if l.status and l.status.repeatable then again = true end
+        end
+    end
+    if not (it.goods or it.plain) and (unknown or again) then return nil end
+    return math.max(0, math.min(it.bank, total - it.bags))
+end
+
 -- Stops for hand-ins and quests to take. Also returns the items the route uses.
 local function routeStops(result, from)
     local byPlace, stops, nowhere = {}, {}, {}
@@ -463,11 +486,14 @@ function P.Build(result)
     local needed = is("turnin", "accept", "start", "active")
     -- and what is to be sold: it has to come out of the bank first.
     local fetch = bankItems(items, function(it)
+        it.fetch = nil
         if it.action == "sell" then return true end
         if (it.bankSurplus or 0) > 0 and it.surplusVenue then return true end
         -- A quest to take that isn't on the route (too few yet) leaves it in the bank.
         if it.action == "accept" and not onRoute[it] then return false end
-        return needed(it) and not (it.need and it.bags >= it.need)
+        if not needed(it) or (it.need and it.bags >= it.need) then return false end
+        it.fetch = fetchCount(it, onRoute)
+        return it.fetch == nil or it.fetch > 0
     end)
     local purge = bankItems(items, is("delete", "suggest"))
     for _, it in ipairs(items) do

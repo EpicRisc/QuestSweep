@@ -264,7 +264,44 @@ local function bankType()
     return Enum and Enum.BankType and Enum.BankType.Character
 end
 
--- Moves every copy of the items to the bank (to = "bank") or the bags.
+-- The stack to take of an item: with left, the biggest that fits into it, else
+-- the smallest bigger one (to split); a stack still on its way counts last.
+local function pickStack(id, where, left)
+    local fits, bigger, busy
+    for _, s in ipairs(stacksOf(id, where)) do
+        if s.locked then
+            busy = busy or s
+        elseif s.count <= left then
+            if not fits or s.count > fits.count then fits = s end
+        elseif not bigger or s.count < bigger.count then
+            bigger = s
+        end
+    end
+    return fits or bigger or busy
+end
+
+-- Part of a stack into an empty slot. true once it sits there.
+local function splitInto(s, id, n, to)
+    local free = Q.Inv.FreeSlots(to)[1]
+    if not free then return false end
+    if GetCursorInfo() then ClearCursor() end
+    Q.Call("C_Container", "SplitContainerItem", s.bag, s.slot, n)
+    local kind, held = cursor()
+    if kind ~= "item" or held ~= id then
+        if kind then ClearCursor() end
+        return false
+    end
+    Q.Call("C_Container", "PickupContainerItem", free.bag, free.slot)
+    if GetCursorInfo() then
+        -- It didn't land: back where it came from.
+        ClearCursor()
+        return false
+    end
+    return true
+end
+
+-- Moves the items to the bank (to = "bank") or the bags: every copy, or to the
+-- bags only it.fetch copies when the plan says how many (Engine\Plan.lua).
 -- onDone(moved, why) once finished or stopped.
 function X.Move(items, to, onDone)
     if X.busy then return false end
@@ -274,7 +311,10 @@ function X.Move(items, to, onDone)
     end
     local from = to == "bank" and "bags" or "bank"
     local queue = {}
-    for _, it in ipairs(items) do queue[#queue + 1] = { id = it.id, tries = 0 } end
+    for _, it in ipairs(items) do
+        local left = to == "bags" and Q.Num(it.fetch) or nil
+        if not left or left > 0 then queue[#queue + 1] = { id = it.id, left = left, tries = 0 } end
+    end
     local moved = 0
     X.busy = "bank"
     Q.Fire("BankMove", true)
@@ -289,7 +329,12 @@ function X.Move(items, to, onDone)
         if Q.InCombat() then return finish(L["Not in a fight."]) end
         local e = queue[1]
         if not e then return finish(nil) end
-        local s = findStack(e.id, from)
+        local s
+        if e.left then
+            s = e.left > 0 and pickStack(e.id, from, e.left) or nil
+        else
+            s = findStack(e.id, from)
+        end
         if not s or e.tries > 30 then
             table.remove(queue, 1)
             return C_Timer.After(0, step)
@@ -302,10 +347,15 @@ function X.Move(items, to, onDone)
             return finish(to == "bank" and L["The bank is full."] or L["Your bags are full."])
         end
         e.tries = e.tries + 1
-        if to == "bank" then
+        if e.left and s.count > e.left then
+            -- Only part of this stack: split it off; the rest stays.
+            if not splitInto(s, e.id, e.left, to) then return C_Timer.After(X.STEP, step) end
+            e.left = 0
+        elseif to == "bank" then
             Q.Call("C_Container", "UseContainerItem", s.bag, s.slot, nil, bankType())
         else
             Q.Call("C_Container", "UseContainerItem", s.bag, s.slot)
+            if e.left then e.left = e.left - s.count end
         end
         moved = moved + 1
         if to == "bank" then Q.char.stats.banked = (Q.char.stats.banked or 0) + 1 end
