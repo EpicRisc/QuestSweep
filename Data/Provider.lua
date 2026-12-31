@@ -16,17 +16,15 @@ DB.INDEX_VERSION = 4
 DB.ready = false
 DB.progress = 0
 
--- Relations between an item and a quest, as single letters in the index.
-DB.REL = {
-    o = "objective",   -- the quest asks you to bring it
-    s = "source",      -- the quest giver hands it to you
-    r = "required",    -- the quest needs it besides its objectives
-    b = "starts",      -- using it starts the quest
-    u = "use",         -- the quest has you use it (spell objective)
-    x = "related",     -- QuestieDB lists it as related
-    l = "learned",     -- seen in your quest log
-    w = "owned",       -- the game says the quest owns it (abandoning would destroy it)
-}
+-- Relations between an item and a quest, as single letters in the index:
+--   o  objective: the quest asks you to bring it
+--   s  source: the quest giver hands it to you
+--   r  required: the quest needs it besides its objectives
+--   b  starts: using it starts the quest
+--   u  use: the quest has you use it (spell objective)
+--   x  related: QuestieDB lists it as related
+--   l  learned: seen in your quest log
+--   w  owned: the game says the quest owns it (abandoning would destroy it)
 
 local lib
 
@@ -86,7 +84,6 @@ function DB.Item(id, field) return get(lib and lib.Item, id, field) end
 local function bit(value, flag)
     return type(value) == "number" and value > 0 and math.floor(value / flag) % 2 == 1
 end
-DB.Bit = bit
 
 ----------------------------------------------------------------------------
 -- Quests
@@ -125,7 +122,7 @@ function DB.QuestInfo(id)
         breadcrumbFor = DB.Quest(id, "breadcrumbForQuestId"),
         parent = DB.Quest(id, "parentQuest"),
         untilCompleted = DB.Quest(id, "availableUntilCompleted"),
-        reqSkill = DB.Quest(id, "requiredSkill"),
+        reqSkill = DB.Quest(id, "requiredSkill"),  -- { skillLine, rank }
         minRep = DB.Quest(id, "requiredMinRep"),   -- { factionID, value }
         maxRep = DB.Quest(id, "requiredMaxRep"),
         sourceItem = DB.Quest(id, "sourceItemId"),
@@ -134,8 +131,6 @@ function DB.QuestInfo(id)
     quests[id] = q
     return q
 end
-
-function DB.ForgetQuests() wipe(quests) end
 
 ----------------------------------------------------------------------------
 -- The item -> quest index
@@ -234,8 +229,9 @@ function DB.BuildIndex(onDone)
     end)
 end
 
--- Every quest that uses an item: { [questID] = { [rel] = true } }.
-function DB.ItemLinks(itemID)
+-- Every quest that uses an item: { [questID] = { [rel] = true } }. known: only what
+-- QuestieDB says, without the links learned from the quest log.
+function DB.ItemLinks(itemID, known)
     local out = {}
     local function put(q, rel)
         if type(q) ~= "number" or q <= 0 then return end
@@ -248,7 +244,9 @@ function DB.ItemLinks(itemID)
     end
     put(DB.Item(itemID, "startQuest"), "b")
     for _, q in ipairs(DB.Item(itemID, "relatedQuests") or {}) do put(q, "x") end
-    for q in pairs(Q.db.learned[itemID] or {}) do put(q, "l") end
+    if not known then
+        for q in pairs(Q.db.learned[itemID] or {}) do put(q, "l") end
+    end
     return out
 end
 
@@ -362,6 +360,73 @@ function DB.FaireOnly(qid, field)
     end
     return DB.Faire()
 end
+
+----------------------------------------------------------------------------
+-- Holidays
+----------------------------------------------------------------------------
+
+-- Days since 1970 of a date, at noon so that no summer time shifts it.
+local function dayNumber(year, month, day)
+    return math.floor(time({ year = year, month = month, day = day, hour = 12 }) / 86400)
+end
+
+-- The dates of a holiday that begins in a year: from and to as { month, day }, and their day
+-- numbers. nil when unknown (the Lunar Festival moves with the Chinese calendar).
+local function holidayIn(h, year)
+    local from, to = h.from, h.to
+    if h.dates then
+        from = h.dates[year]
+        if not from then return nil end
+        local d = date("*t", time({ year = year, month = from[1], day = from[2] + h.days, hour = 12 }))
+        to = { d.month, d.day }
+    end
+    local a = dayNumber(year, from[1], from[2])
+    local b = dayNumber(to[1] < from[1] and year + 1 or year, to[1], to[2])
+    return { from = from, to = to, a = a, b = b }
+end
+
+-- What the game's calendar says is on today: { [eventID] = true }. Empty without calendar
+-- data, or while the calendar shows another month.
+local function calendarToday(now)
+    local out = {}
+    local month = Q.Call("C_Calendar", "GetMonthInfo", 0)
+    if type(month) ~= "table" or Q.Num(month.month) ~= now.month or Q.Num(month.year) ~= now.year then return out end
+    for i = 1, Q.Num(Q.Call("C_Calendar", "GetNumDayEvents", 0, now.day)) or 0 do
+        local e = Q.Call("C_Calendar", "GetDayEvent", 0, now.day, i)
+        local id = type(e) == "table" and Q.Num(e.eventID)
+        if id then out[id] = true end
+    end
+    return out
+end
+
+-- The holiday a quest (Q.DB.QuestInfo) belongs to: { on, from, to }, this one or the next,
+-- or nil for any other quest. The dates are the usual ones, so a few days (slack) around
+-- them count as on, and so does whatever the game's calendar says.
+function DB.Holiday(q)
+    local key = q and (Q.Knowledge.holidayQuests[q.id] or Q.Knowledge.holidaySorts[q.zone])
+    local h = key and Q.Knowledge.holidays[key]
+    if not h then return nil end
+    local now = DB.now or realmNow()
+    local today = dayNumber(now.year, now.month, now.day)
+    for year = now.year - 1, now.year + 1 do
+        local d = holidayIn(h, year)
+        if not d then
+            if year >= now.year then return nil end
+        elseif today <= d.b + h.slack then
+            local on = today >= d.a - h.slack
+            if not on then
+                local events = calendarToday(now)
+                for _, id in ipairs(h.events or {}) do on = on or events[id] == true end
+            end
+            return { on = on, from = d.from, to = d.to }
+        end
+    end
+    return nil
+end
+
+----------------------------------------------------------------------------
+-- Spots
+----------------------------------------------------------------------------
 
 -- Where an NPC or object stands: a list of { map, x, y (0-1), area }.
 -- inside is the area of a dungeon it stands in, when it has no outdoor spot.

@@ -24,6 +24,8 @@ Q.OnStart(function()
         lines.Tag(Q.Analyze.LABEL[item.action] or item.action, K.ActionColor(item.action))
         lines.Section("QuestSweep")
         lines.Text(item.why or "")
+        local doubt = Q.Facts.DoubtLine(item)
+        if doubt then lines.Text(doubt) end
         for i, l in ipairs(item.links) do
             if i > 3 then break end
             lines.Line(l.status.title or "?", K.StateWord(l.status), K.Ink(K.STATE_INK[l.status.state] or "LABEL"))
@@ -109,10 +111,15 @@ local function command(msg)
     if word == "" then
         Q.UI.Toggle()
     elseif word == "route" then
+        Q.Act.Refresh()   -- from where the player stands now
         local plan = Q.Plan.current
         if plan and #plan.route.stops > 0 then Q.Nav.Route(plan.route.stops) else Q.Print(L["No route right now."]) end
     elseif word == "items" then
         Q.UI.Open("items")
+    elseif word == "log" then
+        Q.UI.ShowLog()
+    elseif word == "gaps" then
+        Q.Gaps.Open()
     elseif word == "reset" then
         wipe(Q.char.overrides)
         Q.Print(L["Your choices are cleared; QuestSweep decides again."])
@@ -124,6 +131,8 @@ local function command(msg)
         Q.Print(L["/qs - open or close QuestSweep"])
         Q.Print(L["/qs items - the item list"])
         Q.Print(L["/qs route - start the route"])
+        Q.Print(L["/qs log - what was deleted, when and why"])
+        Q.Print(L["/qs gaps - what the quest data doesn't know, as a text to copy"])
         Q.Print(L["/qs reset - forget your keep/bank/delete choices"])
     end
 end

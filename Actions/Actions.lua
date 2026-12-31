@@ -20,10 +20,12 @@ X.busy = nil      -- "bank" while a bank move runs
 local logDirty = true
 local lastDeletable = nil
 
+-- An item the game is still loading (right after login) counts as known: what comes of it
+-- is no news.
 local function deletableSet(result)
     local set = {}
     for _, it in ipairs(result.items) do
-        if it.bags > 0 and it.action == "delete" then set[it.id] = it end
+        if it.bags > 0 and (it.action == "delete" or it.doubt == "loading") then set[it.id] = it end
     end
     return set
 end
@@ -34,7 +36,7 @@ local function notify(result)
     if lastDeletable and Q.Setting("notify") ~= false then
         local new = {}
         for id, it in pairs(now) do
-            if not lastDeletable[id] then new[#new + 1] = it.link or it.name end
+            if not lastDeletable[id] and it.action == "delete" then new[#new + 1] = it.link or it.name end
         end
         if #new > 0 and not (Q.UI and Q.UI.IsOpen and Q.UI.IsOpen()) then
             local shown = {}
@@ -49,6 +51,7 @@ end
 function X.Refresh()
     if not (Q.DB.ready and Q.db) then return end
     Q.State.ReadPlayer()
+    if not Q.State.CompletedKnown() then Q.State.ReadCompleted() end
     if logDirty then
         logDirty = false
         Q.State.ReadLog()
@@ -94,6 +97,9 @@ Q.RegisterEvent("QUEST_REMOVED", function() X.LogChanged() end)
 Q.RegisterEvent("QUEST_TURNED_IN", function(_, questID)
     Q.State.MarkDone(Q.Num(questID))
     X.LogChanged()
+    Q.Debounce("handedIn", 8, function()
+        if Q.State.CheckHandedIn() then X.Soon(0.1) end
+    end)
 end)
 -- At a quest giver: the quest window shows how many items a hand-in takes.
 Q.RegisterEvent("QUEST_PROGRESS", function()
@@ -102,6 +108,12 @@ end)
 Q.RegisterEvent("PLAYER_LEVEL_UP", function() X.Soon(1) end)
 -- Quests open and close with reputation.
 Q.RegisterEvent("UPDATE_FACTION", function() X.Soon(2) end)
+-- And with a profession's rank.
+Q.RegisterEvent("SKILL_LINES_CHANGED", function() X.Soon(2) end)
+-- Another zone: other quest givers are the nearest now. (Opening the window asks again anyway.)
+Q.RegisterEvent("ZONE_CHANGED_NEW_AREA", function()
+    if Q.UI and Q.UI.IsOpen() then X.Soon(1) end
+end)
 Q.Listen("BankOpened", function() X.Soon(0.1) end)
 Q.Listen("BankClosed", function() X.Soon(0.1) end)
 Q.Listen("ItemInfo", function() X.Soon(0.2) end)
@@ -150,10 +162,6 @@ local function findStack(id, where, wantSmall)
     return best
 end
 
--- Deletes one stack of entry.id from entry.where ("bags" or "bank"). With
--- entry.left set, only that many copies in all (extra copies), splitting a
--- stack when needed. Must run inside a click. Returns true when something
--- went; entry.left and entry.done tell what remains.
 local function stacksOf(id, where)
     local ids = where == "bank" and Q.Inv.BankIDs() or Q.Inv.BagIDs()
     local out = {}
@@ -169,6 +177,28 @@ local function stacksOf(id, where)
     return out
 end
 
+-- Whether an entry may still go. The dialog may have been open for a while: a quest taken
+-- meanwhile can need the item again. entry.action is the advice the entry was made with
+-- (without one, nothing is checked). Extra copies: no more than are extra now.
+local function stillGoes(entry)
+    if not entry.action then return true end
+    local result = Q.Analyze.result
+    local now = result and result.byId[entry.id]
+    if not now then return false end
+    if now.action == "delete" or now.action == "suggest" then return true end
+    if entry.left then
+        local extra = (entry.where == "bank" and now.bankSurplus or entry.where ~= "bank" and now.surplus) or 0
+        entry.left = math.min(entry.left, extra)
+        return extra > 0
+    end
+    return now.action == entry.action
+end
+
+-- Deletes one stack of entry.id from entry.where ("bags" or "bank"). With
+-- entry.left set, only that many copies in all (extra copies), splitting a
+-- stack when needed. Must run inside a click. Returns true when something
+-- went; entry.left and entry.done tell what remains, entry.kept that the advice
+-- has changed and it stays.
 function X.DeleteOne(entry)
     if Q.InCombat() then return false, L["Not in a fight."] end
     if entry.where == "bank" and not Q.Inv.CanSeeBank() then return false, L["Open the bank first."] end
@@ -182,6 +212,10 @@ function X.DeleteOne(entry)
         return false, L["Already gone."]
     end
     if #free == 0 then return false, L["The item is busy - click again."] end
+    if not stillGoes(entry) then
+        entry.done, entry.kept = true, true
+        return false, L["The advice for it has changed: it stays."]
+    end
     local s = free[1]
     if entry.left then
         for _, f in ipairs(free) do if f.count < s.count then s = f end end
@@ -199,6 +233,7 @@ function X.DeleteOne(entry)
     end
     DeleteCursorItem()
     local gone = split and entry.left or s.count
+    Q.Log.Add(entry, gone, entry.left ~= nil)
     if entry.left then
         entry.left = entry.left - gone
         if entry.left <= 0 then entry.done = true end
@@ -211,7 +246,7 @@ function X.DeleteOne(entry)
 end
 
 -- A queue of deletions, worked through one click at a time.
--- entries: { id, where, left?, name, link, icon }
+-- entries: { id, where, left?, action?, name, link, icon }
 function X.NewQueue(entries)
     local q = { list = {}, pos = 1, deleted = 0 }
     for _, e in ipairs(entries) do q.list[#q.list + 1] = e end
@@ -242,15 +277,15 @@ function X.DeleteEntries(items, opts)
     for _, it in ipairs(items) do
         if opts.surplus then
             if (it.surplus or 0) > 0 then
-                out[#out + 1] = { id = it.id, where = "bags", left = it.surplus, name = it.name, link = it.link, icon = it.icon }
+                out[#out + 1] = { id = it.id, where = "bags", left = it.surplus, action = it.action, name = it.name, link = it.link, icon = it.icon }
             end
         elseif opts.where == "bank" then
             if it.bank > 0 then
                 local left = (it.action ~= "delete" and it.action ~= "suggest") and it.bankSurplus or nil
-                out[#out + 1] = { id = it.id, where = "bank", left = left, name = it.name, link = it.link, icon = it.icon }
+                out[#out + 1] = { id = it.id, where = "bank", left = left, action = it.action, name = it.name, link = it.link, icon = it.icon }
             end
         elseif it.bags > 0 then
-            out[#out + 1] = { id = it.id, where = "bags", name = it.name, link = it.link, icon = it.icon }
+            out[#out + 1] = { id = it.id, where = "bags", action = it.action, name = it.name, link = it.link, icon = it.icon }
         end
     end
     return out

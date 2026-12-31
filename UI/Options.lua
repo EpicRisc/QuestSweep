@@ -5,6 +5,28 @@ local _, Q = ...
 if Q.off then return end
 local L = Q.L
 
+-- Forgetting every choice can't be undone: the game's own question box asks first.
+local function forgetChoices()
+    local n = 0
+    for _ in pairs(Q.char.overrides) do n = n + 1 end
+    if n == 0 then
+        Q.Print(L["No choices to forget."])
+        return
+    end
+    local function forget()
+        wipe(Q.char.overrides)
+        Q.Print(L["Your choices are cleared; QuestSweep decides again."])
+        Q.Act.Refresh()
+    end
+    if type(StaticPopupDialogs) ~= "table" or type(StaticPopup_Show) ~= "function" then return forget() end
+    StaticPopupDialogs.QUESTSWEEP_FORGET = {
+        text = "QuestSweep: " .. L["Forget all choices (%d)?"],
+        button1 = YES or "Yes", button2 = NO or "No",
+        OnAccept = forget, timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+    }
+    StaticPopup_Show("QUESTSWEEP_FORGET", n)
+end
+
 Q.module.options = { pages = {
     {
         id = "main",
@@ -55,10 +77,8 @@ Q.module.options = { pages = {
                     { type = "dropdown", key = "nav", label = L["Route with"],
                       values = { auto = L["Best available"], spf = "Shortest Path Forever", tomtom = "TomTom", blizzard = L["Map pin"] } },
                     { type = "button", label = L["Open QuestSweep"], func = function() Q.UI.Open() end },
-                    { type = "button", label = L["Forget my choices"], func = function()
-                        wipe(Q.char.overrides)
-                        Q.Act.Refresh()
-                    end },
+                    { type = "button", label = L["Deletion log"], func = function() Q.UI.ShowLog() end },
+                    { type = "button", label = L["Forget my choices"], func = forgetChoices },
                 },
             },
         },

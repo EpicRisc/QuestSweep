@@ -1,0 +1,24 @@
+name: Data gaps
+description: Pass on what QuestSweep found missing in its quest data.
+title: "Data gaps"
+labels: ["data gaps"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        QuestSweep notes what the game shows and its quest data doesn't know: item counts of repeatable quests, unknown quest items, unknown quests.
+        In the game, click **Data gaps** at the bottom of the QuestSweep window (or type `/qs gaps`), copy the text with Ctrl+C and paste it here.
+        It holds item and quest numbers, the QuestSweep version and the game's language. No names, no realm.
+  - type: textarea
+    id: text
+    attributes:
+      label: Text from the game
+      description: It starts with "QS".
+      placeholder: "QS 1.2.0 enUS c5150:11315=15 u276561"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything to add?
+      description: Optional, for example where the item came from.

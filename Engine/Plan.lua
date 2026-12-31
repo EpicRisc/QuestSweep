@@ -127,12 +127,20 @@ local function meet(list, from)
     if best then return bestWho, best end
     return insideWho or list[1], nil, inside
 end
+P.Meet = meet
+
+-- Where to take a quest from here: { who, spot, inside, d }, or nil without a quest giver.
+function P.Place(qid, from)
+    local who, spot, inside = meet(P.Giver(qid), from)
+    if not who then return nil end
+    return { who = who, spot = spot, inside = inside, d = spot and P.Distance(from, spot) or math.huge }
+end
 
 ----------------------------------------------------------------------------
 -- Ordering stops: nearest neighbour, then 2-opt, keeping take-before-hand-in
 ----------------------------------------------------------------------------
 
--- stops: list with .spot (and .after: a stop that must come first). start: a spot or nil.
+-- stops: list with .spot (and .after: the set of stops that must come first). start: a spot or nil.
 local function orderStops(stops, start)
     local n = #stops
     if n <= 1 then return { stops[1] } end
@@ -150,15 +158,24 @@ local function orderStops(stops, start)
         end
         d[i][i] = 0
     end
-    local before = {}   -- before[i] = index that must come earlier
-    for i, s in ipairs(stops) do before[i] = s.after and idx[s.after] or nil end
+    local before = {}   -- before[i] = indexes that must come earlier
+    for i, s in ipairs(stops) do
+        before[i] = {}
+        for other in pairs(s.after or {}) do
+            if idx[other] and idx[other] ~= i then table.insert(before[i], idx[other]) end
+        end
+    end
 
-    -- Nearest neighbour, never taking a stop before the one it waits for.
+    -- Nearest neighbour, never taking a stop before the ones it waits for.
     local order, used, cur = {}, {}, nil
+    local function free(i)
+        for _, w in ipairs(before[i]) do if not used[w] then return false end end
+        return true
+    end
     for _ = 1, n do
         local best, bestD
         for i = 1, n do
-            if not used[i] and (not before[i] or used[before[i]]) then
+            if not used[i] and free(i) then
                 local dist = cur and d[cur][i] or d0[i]
                 if not best or dist < bestD then best, bestD = i, dist end
             end
@@ -170,7 +187,7 @@ local function orderStops(stops, start)
     end
 
     -- 2-opt: reverse order[i..k] when it shortens the tour and keeps every
-    -- waiting stop behind the one it waits for.
+    -- waiting stop behind the ones it waits for.
     local function cost(a, b)
         if not a then return d0[b] end
         if not b then return 0 end
@@ -187,8 +204,9 @@ local function orderStops(stops, start)
                     local inside, ok = {}, true
                     for m = i, k do inside[order[m]] = true end
                     for m = i, k do
-                        local w = before[order[m]]
-                        if w and inside[w] then ok = false break end
+                        for _, w in ipairs(before[order[m]]) do
+                            if inside[w] then ok = false end
+                        end
                     end
                     if ok then
                         local lo, hi = i, k
@@ -233,36 +251,8 @@ local function is(...)
     return function(it) return set[it.action] end
 end
 
--- How many of an item a quest asks for, as far as QuestSweep knows; nil if it doesn't.
-local function asks(link)
-    local n = link and (link.need or link.estimate)
-    return type(n) == "number" and n > 0 and n or nil
-end
-
--- How many copies to fetch from the bank for the quests; nil for every one.
--- A quest item has no other use: all of it comes (a repeatable quest takes it
--- again and again). Trade goods and other ordinary items come only as many as
--- the quests in the log and on the route ask for, once each: a quest for 7
--- leather leaves the other 233 in the bank.
-local function fetchCount(it, onRoute)
-    if it.action == "start" then
-        if it.combine then return nil end
-        return math.max(0, math.min(it.bank, 1 - it.bags))
-    end
-    local total, unknown, again = 0, false, false
-    for _, l in ipairs(it.links or {}) do
-        local counts = l.action == "turnin" or l.action == "active" or (l.action == "accept" and onRoute[it])
-        if counts and not l.offer then
-            local n = asks(l)
-            if n then total = total + n else unknown = true end
-            if l.status and l.status.repeatable then again = true end
-        end
-    end
-    if not (it.goods or it.plain) and (unknown or again) then return nil end
-    return math.max(0, math.min(it.bank, total - it.bags))
-end
-
--- Stops for hand-ins and quests to take. Also returns the items the route uses.
+-- Stops for hand-ins and quests to take. Which quests to take, in which turn and
+-- with what result, Q.Allocate has worked out (result.alloc).
 local function routeStops(result, from)
     local byPlace, stops, nowhere = {}, {}, {}
     local function stopAt(who, spot, inside)
@@ -283,19 +273,19 @@ local function routeStops(result, from)
         end
         return s
     end
-    local used = {}
     local function addItem(s, item)
-        used[item] = true
         for _, it in ipairs(s.items) do if it == item then return end end
         s.items[#s.items + 1] = item
     end
-    local offers = {}
-    for qid, qe in pairs(result.quests) do
-        local hands, takes = {}, {}
+    -- By number, so the same bags always give the same route.
+    local ids = {}
+    for qid in pairs(result.quests) do ids[#ids + 1] = qid end
+    table.sort(ids)
+    for _, qid in ipairs(ids) do
+        local qe = result.quests[qid]
+        local hands = {}
         for _, e in ipairs(qe.items) do
-            local item = e.item
-            if e.link.action == "turnin" and item.action == "turnin" then hands[#hands + 1] = item end
-            if e.link.action == "accept" and item.action == "accept" and not e.link.offer then takes[#takes + 1] = e end
+            if e.link.action == "turnin" and e.item.action == "turnin" then hands[#hands + 1] = e.item end
         end
         if #hands > 0 then
             local who, spot, inside = meet(P.Ender(qid), from)
@@ -306,85 +296,41 @@ local function routeStops(result, from)
                 for _, it in ipairs(hands) do addItem(s, it) end
             end
         end
-        if #takes > 0 then
-            local who, spot, inside = meet(P.Giver(qid), from)
-            if who then
-                offers[#offers + 1] = {
-                    quest = qid, takes = takes, who = who, spot = spot, inside = inside,
-                    repeatable = qe.status and qe.status.repeatable or false,
-                    d = spot and P.Distance(from, spot) or math.huge,
-                }
-            end
-        end
     end
 
-    -- The same quest from several quest givers (Scourgestones at three Argent
-    -- officers): the items can go to one of them only, the nearest.
-    local nearest = {}
-    for _, o in ipairs(offers) do
-        local ids = {}
-        for _, e in ipairs(o.takes) do ids[#ids + 1] = e.item.id end
-        table.sort(ids)
-        o.key = Q.Analyze.Title(o.quest) .. ":" .. table.concat(ids, ",")
-        local n = nearest[o.key]
-        if not n or o.d < n.d or (o.d == n.d and o.quest < n.quest) then nearest[o.key] = o end
-    end
-    -- One-time quests first, then the nearest: each takes its share of the items.
-    table.sort(offers, function(a, b)
-        if a.repeatable ~= b.repeatable then return b.repeatable end
-        if a.d ~= b.d then return a.d < b.d end
-        return a.quest < b.quest
-    end)
-    local left = {}
-    local function have(item) return left[item] or (item.bags + item.bank) end
-    for _, o in ipairs(offers) do
-        if nearest[o.key] == o then
-            -- short: fewer than a known count, or an item it asks for not there at all.
-            -- unsure: a count QuestSweep doesn't know, or more to do than bring items.
-            local other, wanted = Q.Analyze.Demands(o.quest)
-            local short, unsure = false, other
-            for _, e in ipairs(o.takes) do
-                local n = asks(e.link)
-                if not n then unsure = true elseif have(e.item) < n then short = true end
-                wanted[e.item.id] = nil
-            end
-            -- The quest's other items: missing, or there but busy elsewhere.
-            for id in pairs(wanted) do
-                local r = Q.Inv.items[id]
-                if r and r.bags + r.bank > 0 then unsure = true else short = true end
-            end
-            -- Too few for a repeatable quest: nothing to do there yet.
-            if not (short and o.repeatable) then
-                local qid, who, spot = o.quest, o.who, o.spot
-                local s = stopAt(who, spot, o.inside)
-                s.takes[#s.takes + 1] = qid
-                s.quests[#s.quests + 1] = qid
-                for _, e in ipairs(o.takes) do addItem(s, e.item) end
-                -- Enough for certain: hand it in right away. Otherwise the quest is
-                -- only taken, and its log entry (or the quest window) shows the count.
-                if not short and not unsure then
-                    for _, e in ipairs(o.takes) do left[e.item] = have(e.item) - asks(e.link) end
-                    -- Handed in elsewhere: a second stop, after this one.
-                    local enders = P.Ender(qid)
-                    local same = false
-                    for _, e in ipairs(enders) do if e.kind == who.kind and e.id == who.id then same = true end end
-                    if not same and enders[1] then
-                        local ew, espot, einside = meet(enders, spot or from)
-                        if ew then
-                            local es = stopAt(ew, espot, einside)
-                            es.handins[#es.handins + 1] = qid
-                            es.quests[#es.quests + 1] = qid
-                            es.after = es.after or s
-                            for _, e in ipairs(o.takes) do addItem(es, e.item) end
-                        end
-                    else
-                        s.handins[#s.handins + 1] = qid
+    -- Quests to take, in the turn they got their share of the items.
+    for _, o in ipairs(result.alloc and result.alloc.order or {}) do
+        local at = o.place or P.Place(o.quest, from)
+        if at then
+            local qid, who, spot = o.quest, at.who, at.spot
+            local s = stopAt(who, spot, at.inside)
+            s.takes[#s.takes + 1] = qid
+            s.quests[#s.quests + 1] = qid
+            for _, e in ipairs(o.takes) do addItem(s, e.item) end
+            -- Enough for certain: hand it in right away. Otherwise the quest is
+            -- only taken, and its log entry (or the quest window) shows the count.
+            if o.status == "full" then
+                -- Handed in elsewhere: a second stop, after this one.
+                local enders = P.Ender(qid)
+                local same = false
+                for _, e in ipairs(enders) do if e.kind == who.kind and e.id == who.id then same = true end end
+                if not same and enders[1] then
+                    local ew, espot, einside = meet(enders, spot or from)
+                    if ew then
+                        local es = stopAt(ew, espot, einside)
+                        es.handins[#es.handins + 1] = qid
+                        es.quests[#es.quests + 1] = qid
+                        es.after = es.after or {}
+                        es.after[s] = true
+                        for _, e in ipairs(o.takes) do addItem(es, e.item) end
                     end
+                else
+                    s.handins[#s.handins + 1] = qid
                 end
             end
         end
     end
-    return stops, nowhere, used
+    return stops, nowhere
 end
 
 local function bankerStop(near, reason)
@@ -422,23 +368,27 @@ end
 
 -- Orders stops continent by continent, starting where the player stands.
 local function orderRoute(stops, from)
-    local groups, groupOrder = {}, {}
+    local groups, groupOrder, met = {}, {}, {}
     for _, s in ipairs(stops) do
         local c = P.Continent(s.spot) or ("map" .. s.spot.map)
-        if not groups[c] then groups[c] = {} groupOrder[#groupOrder + 1] = c end
+        if not groups[c] then
+            groups[c] = {}
+            groupOrder[#groupOrder + 1] = c
+            met[c] = #groupOrder
+        end
         table.insert(groups[c], s)
     end
     local here = P.Continent(from)
     table.sort(groupOrder, function(a, b)
-        if a == here then return true end
-        if b == here then return false end
-        return #groups[a] > #groups[b]
+        if (a == here) ~= (b == here) then return a == here end
+        if #groups[a] ~= #groups[b] then return #groups[a] > #groups[b] end
+        return met[a] < met[b]
     end)
     local out, cur = {}, from
     for _, c in ipairs(groupOrder) do
         local part = orderStops(groups[c], cur)
         for _, s in ipairs(part) do out[#out + 1] = s end
-        cur = out[#out] or cur
+        cur = out[#out] and out[#out].spot or cur
     end
     return out
 end
@@ -478,22 +428,17 @@ function P.Build(result)
     }
 
     -- The route's quest stops first: the bank step fetches what they use.
-    local stops, nowhere, onRoute = routeStops(result, from)
+    local stops, nowhere = routeStops(result, from)
+    local fetching = result.alloc and result.alloc.fetch or {}
 
     -- 5 Bank (built before the route: the route may begin at the bank)
     local deposit = bagItems(items, is("bank"))
-    -- Fetch only what the bags don't already hold enough of.
-    local needed = is("turnin", "accept", "start", "active")
-    -- and what is to be sold: it has to come out of the bank first.
+    -- Fetch what the quests need and the bags lack (Q.Allocate), and what is to be
+    -- sold: it has to come out of the bank first.
     local fetch = bankItems(items, function(it)
-        it.fetch = nil
         if it.action == "sell" then return true end
         if (it.bankSurplus or 0) > 0 and it.surplusVenue then return true end
-        -- A quest to take that isn't on the route (too few yet) leaves it in the bank.
-        if it.action == "accept" and not onRoute[it] then return false end
-        if not needed(it) or (it.need and it.bags >= it.need) then return false end
-        it.fetch = fetchCount(it, onRoute)
-        return it.fetch == nil or it.fetch > 0
+        return fetching[it] or false
     end)
     local purge = bankItems(items, is("delete", "suggest"))
     for _, it in ipairs(items) do

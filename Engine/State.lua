@@ -33,7 +33,41 @@ function S.ReadPlayer()
     p.class, p.classFile = Q.Num(classID), Q.Plain(classFile)
     p.faction = Q.Plain((UnitFactionGroup("player"))) or "Alliance"
     p.name = Q.Plain((UnitName("player")))
+    p.skills = S.ReadSkills()
     return p
+end
+
+-- The professions: { [skillLine] = { rank, name } }, or nil when the game has no such list.
+-- (GetProfessions gives a slot per profession, nil where there is none.)
+function S.ReadSkills()
+    if type(GetProfessions) ~= "function" or type(GetProfessionInfo) ~= "function" then return nil end
+    local out, slots = {}, { pcall(GetProfessions) }
+    if not slots[1] then return nil end
+    for i = 2, 8 do
+        if slots[i] then
+            local ok, name, _, rank, _, _, _, line = pcall(GetProfessionInfo, slots[i])
+            line = ok and Q.Num(line)
+            if line then out[line] = { rank = Q.Num(rank) or 0, name = Q.Plain(name) } end
+        end
+    end
+    return out
+end
+
+-- Fishing, Cooking, First Aid: a client may leave them out of the list above.
+local SECONDARY = { [356] = true, [185] = true, [129] = true }
+
+-- The player's rank in a profession (0 without it) and its name, by its skill line;
+-- nil when the game doesn't tell.
+function S.Skill(line)
+    local list = S.player.skills
+    if not list then return nil end
+    local own = list[line]
+    if own then return own.rank, own.name end
+    local info = Q.Call("C_SkillInfo", "GetSkillLineInfoByID", line)
+    if type(info) == "table" then return Q.Num(info.rank) or 0, Q.Plain(info.name) end
+    if SECONDARY[line] and not Q.Fn("C_SkillInfo", "GetSkillLineInfoByID") then return nil end
+    local name = Q.Plain(Q.Call("C_TradeSkillUI", "GetTradeSkillDisplayName", line))
+    return 0, type(name) == "string" and name ~= "" and name or nil
 end
 
 -- How many levels below the player a quest still gives experience.
@@ -105,23 +139,29 @@ end
 -- Finished quests
 ----------------------------------------------------------------------------
 
+-- An empty list says nothing (the game may not have it yet right after login): until
+-- there is one, S.Done asks quest by quest and the next refresh reads it again.
 function S.ReadCompleted()
-    wipe(completed)
+    local ids = {}
     local all = QL("GetAllCompletedQuestIDs")
     local list = all and Q.Try(all)
     if type(list) == "table" then
         for _, id in ipairs(list) do
-            if type(id) == "number" then completed[id] = true end
+            if type(id) == "number" then ids[id] = true end
         end
-        completedRead = true
     elseif GetQuestsCompleted then
         local t = Q.Try(GetQuestsCompleted)
         if type(t) == "table" then
-            for id in pairs(t) do completed[id] = true end
-            completedRead = true
+            for id in pairs(t) do ids[id] = true end
         end
     end
+    if next(ids) == nil then return end
+    wipe(completed)
+    for id in pairs(ids) do completed[id] = true end
+    completedRead = true
 end
+
+function S.CompletedKnown() return completedRead end
 
 function S.Done(questID)
     if type(questID) ~= "number" then return false end
@@ -136,8 +176,25 @@ function S.Done(questID)
     return false
 end
 
+local handedIn = {}   -- quests handed in just now, until S.CheckHandedIn
+
 function S.MarkDone(questID)
-    if type(questID) == "number" then completed[questID] = true end
+    if type(questID) == "number" then completed[questID], handedIn[questID] = true, true end
+end
+
+-- A moment after a hand-in: a quest the game doesn't count as completed can be done again,
+-- even where QuestieDB doesn't say so (new in WoW Forever). Its items are not done with.
+-- True when that changes something.
+function S.CheckHandedIn()
+    local flagged, changed = QL("IsQuestFlaggedCompleted"), false
+    for id in pairs(handedIn) do
+        local q = Q.DB.QuestInfo(id)
+        if flagged and completed[id] and not (q and q.repeatable) and flagged(id) == false then
+            completed[id], changed = nil, true
+        end
+    end
+    wipe(handedIn)
+    return changed
 end
 
 ----------------------------------------------------------------------------
@@ -145,13 +202,19 @@ end
 ----------------------------------------------------------------------------
 
 -- "Trollaushärter: 3/10" -> "Trollaushärter", 3, 10
+-- Chinese puts a full-width colon there, French a hard space before it. Only right before
+-- the count: a name may hold either.
 local function splitObjective(text)
     if type(text) ~= "string" then return nil end
-    local name, have, need = text:match("^(.-)%s*:%s*(%d+)%s*/%s*(%d+)%s*$")
+    -- Plain spaces, never %s: that follows the system's language and may take a byte inside
+    -- a UTF-8 letter ("à") for a space.
+    text = text:gsub("\239\188\154( *%d+ */ *%d+ *)$", ":%1")
+    text = text:gsub("\194\160:([^:]*)$", " :%1"):gsub(":\194\160(%d+ */ *%d+ *)$", ": %1")
+    local name, have, need = text:match("^(.-) *: *(%d+) */ *(%d+) *$")
     if not name then
-        have, need, name = text:match("^(%d+)%s*/%s*(%d+)%s+(.+)$")
+        have, need, name = text:match("^(%d+) */ *(%d+) +(.+)$")
     end
-    if not name then name = text:match("^(.-)%s*%(%s*%d+%s*/%s*%d+%s*%)%s*$") end
+    if not name then name = text:match("^(.-) *%( *%d+ */ *%d+ *%) *$") end
     return name and strtrim(name) or strtrim(text), tonumber(have), tonumber(need)
 end
 S.SplitObjective = splitObjective

@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.2.0 (2026-12-31)
+
+### Deletion log
+- New: a log of everything QuestSweep deleted on this character, with the time and the reason. Click "Deleted ..." at the bottom of the window, use the options, or type `/qs log`. It starts with this version and keeps the last 200 entries.
+
+### Quests you can't do yet
+- Quests that need a profession rank you don't have (Herbalism 200, for example) were planned as if you could take them, or their items were called grey. Their items now go to the bank, and QuestSweep says which profession and rank they wait for.
+- Quests of Winter Veil, the Lunar Festival and the other holidays were on the route all year. Outside the holiday their items go to the bank now, with the dates.
+
+### Safer advice
+- When only the quest data says a quest is closed to you and the game can't confirm it, QuestSweep suggests "Check" instead of "Delete". Such items are rare.
+- Where the advice isn't certain, a line says so and why: "Unsure: ...", in the window and on the tooltip.
+- Copies count as extra only when it is certain that nothing else needs them.
+- If the advice for an item changes while the delete dialog is open, for example because you take a quest that needs it, the item stays.
+- More items that stay useful after their quest go to the bank: Aqual Quintessence, Eternal Quintessence, Mudskunk Lure, Gurubashi Mojo Madness, and the Staff of Prehistoria with its two parts.
+
+### Data gaps
+- QuestSweep can only act on what its quest data knows. When the game shows more, such as an unknown quest item, an unknown quest or the count of a repeatable quest, the bottom of the window says "Data gaps" with a number.
+- A click there, or `/qs gaps`, gives you a short text to copy for Discord or GitHub. It holds item and quest numbers, the version and the language: no names, no realm. Nothing is ever sent by itself.
+- First ones filled: the three "In Demand" quests in Booty Bay and Healthy Dragon Scale. QuestSweep now knows how many items they take.
+
+### In the window
+- The search finds upper and lower case in every language, Russian and accented letters included.
+- Opened from a quest's menu, the item list shows which quest it is limited to. A click on that chip shows all items again.
+- With several quest givers, the item's page names the nearest one first.
+- "Forget my choices" in the options asks first.
+
+### Fixed
+- Long quest chains: whether a quest was open, closed or grey could depend on which quest was looked at first.
+- Repeatable quests the quest data doesn't mark as repeatable counted as done after the first hand-in.
+- Right after login, chat could say "Can go now" for items the game was still loading.
+- The remembered bank could be lost when the bank opened slowly.
+- Some lines of the quest log were misread in Chinese and French.
+
 ## 1.1.8 (2026-12-30)
 
 ### Class reagents stay in the bags

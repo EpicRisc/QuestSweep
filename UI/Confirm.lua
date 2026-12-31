@@ -84,8 +84,9 @@ local function build(window)
     card.msg = K.Text(card, "small", "WARN", "RIGHT")
     card.msg:SetPoint("BOTTOMRIGHT", card.bar, "TOPRIGHT", 0, 6)
 
+    -- The window behind it stands still while the dialog is open: bring it up to date.
     frame:SetScript("OnHide", function()
-        if queue and queue.deleted > 0 then Q.Act.Soon(0.2) end
+        if queue then Q.Act.Soon(0.1) end
         queue = nil
     end)
 end
@@ -112,12 +113,18 @@ local function render()
             r:Show()
             r.icon.Set({ id = e.id, link = e.link, icon = e.icon, quality = e.quality })
             r.name:SetText(e.name or ("item:" .. e.id))
-            if e.left then
+            if e.kept then
+                r.note:SetText(L["Kept"])
+            elseif e.left then
                 r.note:SetText(string.format(L["%d extra"], e.left))
             else
                 r.note:SetText(e.where == "bank" and L["bank"] or "")
             end
-            if e.done then
+            if e.kept then
+                r.mark:Hide()
+                r.strike:Hide()
+                r:SetAlpha(0.55)
+            elseif e.done then
                 r.mark:Show()
                 r.mark.SetGlyph(K.Media("check"), K.Ink("GOOD"))
                 r.strike:Show()

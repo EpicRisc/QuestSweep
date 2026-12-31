@@ -1,5 +1,6 @@
 -- How many of each item a repeatable quest asks for, where the quest database
--- doesn't say. From Wowhead (WoW Classic), built by tools\counts_build.py.
+-- doesn't say. From Wowhead (WoW Classic) and from the game's own quest log, built by
+-- tools\counts_build.py.
 -- [questID] = { [itemID] = count }. The live quest log and the quest window come first.
 
 local _, Q = ...
@@ -246,3 +247,7 @@ set({ 9208 }, { [18331] = 1 }) -- The Savage Guard - Arcanum of Protection
 set({ 9209 }, { [18329] = 1 }) -- The Savage Guard - Arcanum of Rapidity
 set({ 9210 }, { [18330] = 1 }) -- The Savage Guard - Arcanum of Focus
 set({ 9338 }, { [20802] = 1, [20800] = 1, [20801] = 1 }) -- Allegiance to Cenarion Circle
+set({ 5582 }, { [13920] = 1 }) -- Healthy Dragon Scale (seen in the game)
+set({ 96075 }, { [272017] = 1, [272018] = 1, [272019] = 1 }) -- In Demand - Blackrock Legal Records (seen in the game)
+set({ 96087 }, { [272023] = 1, [272024] = 1, [272025] = 1 }) -- In Demand - Plague Records (seen in the game)
+set({ 96088 }, { [272026] = 1, [272027] = 1, [272028] = 1 }) -- In Demand - Titan Relics (seen in the game)

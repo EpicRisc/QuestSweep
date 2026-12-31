@@ -261,32 +261,6 @@ function K.Button(parent, text, height, onClick)
     return b
 end
 
--- A button whose first click arms it and the second confirms (within 4 s).
-function K.ArmButton(parent, text, armedText, onConfirm, height)
-    local b = K.Button(parent, text, height)
-    local armedAt
-    local function reset()
-        armedAt = nil
-        b.Label(text)
-        b.SetActive(false)
-    end
-    b:SetScript("OnClick", function()
-        if armedAt and GetTime() - armedAt < 4 then
-            reset()
-            onConfirm()
-        else
-            armedAt = GetTime()
-            b.Label(armedText)
-            b.SetActive(true)
-            C_Timer.After(4.1, function() if armedAt and GetTime() - armedAt >= 4 then reset() end end)
-        end
-    end)
-    b:HookScript("OnHide", reset)
-    function b.SetTexts(t, a) text, armedText = t, a; reset() end
-    return b
-end
-
--- A tooltip on any frame of ours.
 -- A title and lines in the game tooltip above a frame, now.
 function K.ShowTip(frame, title, lines)
     if not title then return end
@@ -299,6 +273,7 @@ function K.ShowTip(frame, title, lines)
     GameTooltip:Show()
 end
 
+-- The same as a tooltip on any frame of ours.
 function K.Tip(frame, title, lines)
     frame:HookScript("OnEnter", function(self)
         local t = type(title) == "function" and title(self) or title
@@ -319,6 +294,7 @@ K.STATE = {
     ["repeat"] = L["done, repeatable"],
     open = L["not taken yet"],
     level = L["level too low"],
+    skill = L["skill too low"],
     rep = L["reputation too low"],
     locked = L["earlier quest missing"],
     never = L["not for you"],
@@ -327,23 +303,13 @@ K.STATE = {
 
 K.STATE_INK = {
     ready = "GOOD", active = "VALUE", failed = "BAD", done = "OFF", ["repeat"] = "LABEL",
-    open = "VALUE", level = "WARN", rep = "WARN", locked = "WARN", never = "OFF", unknown = "OFF",
-}
-
-K.REL = {
-    o = L["asks for it"],
-    s = L["gives it to you"],
-    r = L["needs it"],
-    b = L["is started by it"],
-    u = L["has you use it"],
-    x = L["uses it"],
-    l = L["names it in your log"],
-    w = L["owns it"],
+    open = "VALUE", level = "WARN", skill = "WARN", rep = "WARN", locked = "WARN", never = "OFF", unknown = "OFF",
 }
 
 function K.StateWord(st)
     local word = K.STATE[st.state] or st.state
     if st.state == "level" and st.reqLevel then word = string.format(L["from level %d"], st.reqLevel) end
+    if st.state == "skill" and st.skill then word = string.format(L["from %s"], st.skill.name .. " " .. st.skill.need) end
     if st.state == "rep" and st.rep then word = string.format(L["from %s"], Q.State.StandingText(st.rep.need)) end
     if st.grey and (st.state == "open" or st.state == "locked" or st.state == "active" or st.state == "ready") then
         word = word .. " · " .. L["grey"]

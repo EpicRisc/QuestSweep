@@ -153,10 +153,7 @@ local function readSlot(bag, slot, into)
     if type(quest) == "table" then
         if quest.isQuestItem == true then r.isQuestItem = true end
         local starts = Q.Num(quest.questID)
-        if starts and starts > 0 then
-            r.starts = starts
-            r.startActive = quest.isActive == true
-        end
+        if starts and starts > 0 then r.starts = starts end
     end
     -- Bound or not, slot by slot: what decides whether it can be sold to players.
     if c.isBound == true or c.isBound == false then
@@ -197,10 +194,13 @@ function I.Scan()
     for _, bag in ipairs(I.BagIDs()) do
         for slot = 1, numSlots(bag) do readSlot(bag, slot, "bags") end
     end
-    I.bankLive = I.CanSeeBank()
+    -- An open bank without a single slot isn't there yet: what is remembered stays.
+    local bankBags, bankSize = I.CanSeeBank() and I.BankIDs() or {}, 0
+    for _, bag in ipairs(bankBags) do bankSize = bankSize + numSlots(bag) end
+    I.bankLive = bankSize > 0
     if I.bankLive then
         local snap = {}
-        for _, bag in ipairs(I.BankIDs()) do
+        for _, bag in ipairs(bankBags) do
             for slot = 1, numSlots(bag) do readSlot(bag, slot, "bank") end
         end
         for id, r in pairs(I.items) do
@@ -235,37 +235,6 @@ function I.FreeSlots(where)
         end
     end
     return out
-end
-
-function I.CountFree(where)
-    return #I.FreeSlots(where)
-end
-
--- Total bag slots and used ones, for the header.
-function I.Capacity()
-    local total, used = 0, 0
-    for _, bag in ipairs(I.BagIDs()) do
-        local n = numSlots(bag)
-        total = total + n
-        for slot = 1, n do
-            if Q.Call("C_Container", "GetContainerItemInfo", bag, slot) then used = used + 1 end
-        end
-    end
-    return total, used
-end
-
--- The first slot still holding an item, after earlier moves changed things.
-function I.FindSlot(id, where)
-    local ids = where == "bank" and I.BankIDs() or I.BagIDs()
-    for _, bag in ipairs(ids) do
-        for slot = 1, numSlots(bag) do
-            local c = Q.Call("C_Container", "GetContainerItemInfo", bag, slot)
-            if type(c) == "table" and Q.Num(c.itemID) == id then
-                return bag, slot, Q.Num(c.stackCount) or 1, c.isLocked == true
-            end
-        end
-    end
-    return nil
 end
 
 Q.RegisterEvent("BANKFRAME_OPENED", function()

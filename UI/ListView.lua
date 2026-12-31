@@ -1,6 +1,7 @@
 -- The Items tab: every quest item in bags and bank, sorted by what to do
 -- with it, with a search box and filter chips. A click shows it in the
--- detail pane on the right.
+-- detail pane on the right. Opened from a quest's menu it lists that quest's items
+-- only, with a chip that says so and takes the limit away.
 
 local _, Q = ...
 if Q.off then return end
@@ -11,7 +12,7 @@ local K = Q.Kit
 local V = {}
 Q.ListView = V
 
-local frame, sf, child, bar, search, chipRow
+local frame, sf, child, bar, search, chipRow, questChip
 local chips = {}
 local filter, text, picked = "all", "", nil
 local questFilter = nil
@@ -45,9 +46,9 @@ local function matches(item)
         return false
     end
     if text ~= "" then
-        local hay = (item.name or ""):lower() .. " " .. (item.why or ""):lower()
-        for _, l in ipairs(item.links) do hay = hay .. " " .. (l.status.title or ""):lower() end
-        if not hay:find(text, 1, true) then return false end
+        local hay = { item.name or "", item.why or "" }
+        for _, l in ipairs(item.links) do hay[#hay + 1] = l.status.title or "" end
+        if not Q.Analyze.Fold(table.concat(hay, " ")):find(text, 1, true) then return false end
     end
     return true
 end
@@ -99,7 +100,7 @@ function V.Build(parent)
     frame = CreateFrame("Frame", nil, parent)
 
     search = API.Input(frame, { search = true, hint = L["Search items and quests"], onChange = function(t)
-        text = strtrim(t or ""):lower()
+        text = Q.Analyze.Fold(strtrim(t or ""))
         V.Render()
     end })
     search:SetPoint("TOPLEFT", 12, -8)
@@ -109,6 +110,12 @@ function V.Build(parent)
     chipRow:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -8)
     chipRow:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
     chipRow:SetHeight(48)
+    questChip = API.Chip(chipRow, "")
+    questChip:SetScript("OnClick", function()
+        questFilter = nil
+        V.Render()
+    end)
+    K.Tip(questChip, L["Only this quest"], { L["Click: show every item again."] })
     for _, f in ipairs(V.FILTERS) do
         local c = API.Chip(chipRow, f.label)
         c.key = f.key
@@ -139,6 +146,15 @@ end
 local function layoutChips(items)
     local x, row = 0, 0
     local width = chipRow:GetWidth() or 300
+    questChip:SetShown(questFilter ~= nil)
+    if questFilter then
+        questChip.text:SetText("\"" .. Q.Analyze.Title(questFilter) .. "\"")
+        questChip.FitWidth()
+        questChip.SetOn(true)
+        questChip:ClearAllPoints()
+        questChip:SetPoint("TOPLEFT", chipRow, "TOPLEFT", 0, 0)
+        x = (questChip:GetWidth() or 60) + 6
+    end
     for _, c in ipairs(chips) do
         local n = count(c.key, items)
         local f
@@ -153,7 +169,7 @@ local function layoutChips(items)
             c:SetPoint("TOPLEFT", chipRow, "TOPLEFT", x, -row * 26)
             x = x + w + 6
         end
-        c.SetOn(filter == c.key)
+        c.SetOn(filter == c.key and not (questFilter and c.key == "all"))
     end
     chipRow:SetHeight((row + 1) * 26)
 end

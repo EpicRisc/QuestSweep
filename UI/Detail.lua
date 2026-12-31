@@ -204,9 +204,10 @@ local RELATION = {
     w = L["The quest owns it."],
 }
 
-local function people(list)
-    local names = {}
-    for _, p in ipairs(list) do names[#names + 1] = p.name or "?" end
+-- Everyone's name, the one to go to first.
+local function people(list, first)
+    local names = { first.name or "?" }
+    for _, p in ipairs(list) do if p ~= first then names[#names + 1] = p.name or "?" end end
     return table.concat(names, ", ")
 end
 
@@ -228,13 +229,13 @@ local function questBlock(l, from, single)
     if not single then para(l.why, "small", "LABEL", 4) end
     -- Who to see, and where.
     local function meet(list, word)
-        if #list == 0 then return end
-        local who = list[1]
-        local spot, inside = Q.Plan.NearestSpot(who.kind, who.id, from)
+        local who, spot, inside = Q.Plan.Meet(list, from)
+        if not who then return end
         local where = spot and (Q.DB.AreaName(spot.area) or Q.DB.MapName(spot.map)) or (inside and Q.DB.AreaName(inside)) or L["unknown place"]
-        linkLine(string.format("%s %s  ·  %s", word, people(list), where), spot, who.name, who.kind == "npc" and who.id or nil)
+        linkLine(string.format("%s %s  ·  %s", word, people(list, who), where), spot, who.name, who.kind == "npc" and who.id or nil)
     end
-    if st.state == "open" or st.state == "repeat" or st.state == "locked" or st.state == "level" or st.state == "rep" then
+    if st.state == "open" or st.state == "repeat" or st.state == "locked" or st.state == "level"
+        or st.state == "skill" or st.state == "rep" then
         meet(Q.Plan.Giver(l.quest), L["Take at"])
     end
     if st.state ~= "done" and st.state ~= "never" and st.state ~= "unknown" then
@@ -326,11 +327,10 @@ local function setPrimary(item)
         end)
         b:Show()
     elseif (a == "turnin" or a == "accept") and item.quest then
-        local who = a == "turnin" and Q.Plan.Ender(item.quest) or Q.Plan.Giver(item.quest)
-        local spot = who[1] and Q.Plan.NearestSpot(who[1].kind, who[1].id, Q.Plan.PlayerSpot())
+        local who, spot = Q.Plan.Meet(a == "turnin" and Q.Plan.Ender(item.quest) or Q.Plan.Giver(item.quest), Q.Plan.PlayerSpot())
         b.text:SetText(L["Take me there"])
         b.SetOff(spot == nil or Q.Nav.Provider() == nil)
-        b:SetScript("OnClick", function() Q.Nav.Go(spot, who[1].name, who[1].kind == "npc" and who[1].id or nil) end)
+        b:SetScript("OnClick", function() Q.Nav.Go(spot, who.name, who.kind == "npc" and who.id or nil) end)
         b:Show()
     else
         b:Hide()
@@ -372,6 +372,9 @@ function D.Show(item)
     put(t, 20)
     y = y + 2
     para(item.why or "", "body", "TEXT", 6)
+    -- Only when the advice isn't sure: where the doubt comes from.
+    local doubt = Q.Facts.DoubtLine(item)
+    if doubt then para(doubt, "small", "WARN", 6) end
     -- An item no known quest uses may be new in WoW Forever: Wowhead may know it.
     if item.unknown then
         webLine(L["Wowhead may know what it is for."], item)
@@ -426,5 +429,3 @@ function D.Show(item)
     setChoiceButtons(item)
     setPrimary(item)
 end
-
-function D.Current() return current end

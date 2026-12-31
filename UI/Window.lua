@@ -73,6 +73,18 @@ end
 -- Build
 ----------------------------------------------------------------------------
 
+-- Makes a footer text clickable: it lights up under the mouse and says what a click does.
+local function footLink(text, onClick, title, lines)
+    local b = CreateFrame("Button", nil, footer)
+    b:SetPoint("TOPLEFT", text, "TOPLEFT", -4, 4)
+    b:SetPoint("BOTTOMRIGHT", text, "BOTTOMRIGHT", 4, -4)
+    b:SetScript("OnClick", onClick)
+    b:SetScript("OnEnter", function() K.SetInk(text, "VALUE") end)
+    b:SetScript("OnLeave", function() K.SetInk(text, "LABEL") end)
+    K.Tip(b, title, lines)
+    return b
+end
+
 local function statPiece(parent, action, onClick)
     local b = CreateFrame("Button", nil, parent)
     b:SetHeight(18)
@@ -339,6 +351,17 @@ local function build()
     footer.left:SetPoint("LEFT")
     footer.right = K.Text(footer, "tiny", "LABEL", "RIGHT")
     footer.right:SetPoint("RIGHT")
+    footer.log = footLink(footer.right, function() Q.LogView.Open(f) end, L["Deletion log"],
+        { L["Click: show what was deleted, when and why."] })
+    footer.gaps = K.Text(footer, "tiny", "LABEL")
+    footer.gaps:SetPoint("LEFT", footer.left, "RIGHT", 18, 0)
+    footer.gapsLink = footLink(footer.gaps, function() Q.Gaps.Open() end, L["Data gaps"], function()
+        return {
+            string.format(L["Seen in the game, missing in the quest data: %d"], (Q.Gaps.Count())),
+            L["Click: a short text to copy, for Discord or GitHub."],
+            L["Only item and quest numbers: no names, no realm."],
+        }
+    end)
 
     -- Content
     content = CreateFrame("Frame", nil, f)
@@ -391,6 +414,7 @@ local function build()
     end)
     f:SetScript("OnHide", function()
         Q.Confirm.Close()
+        Q.LogView.Close()
         if PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.IG_MAINMENU_CLOSE) end
     end)
     pickTab("plan")
@@ -538,6 +562,13 @@ function Wn.Render()
     footer.left:SetText(table.concat(parts, "   ·   "))
     local st = Q.char.stats
     footer.right:SetText(string.format(L["Deleted %d · banked %d · sold %d · QuestSweep %s"], st.deleted or 0, st.banked or 0, st.sold or 0, Q.version or ""))
+    -- Only what wasn't copied yet: nothing to nag about afterwards.
+    local gaps = Q.Gaps.Count()
+    footer.gaps:SetText(gaps > 0 and string.format(L["Data gaps: %d"], gaps) or "")
+    footer.gapsLink:SetShown(gaps > 0)
+    -- A narrow window: the route's addon goes first, the next step names it too.
+    local room = f:GetWidth() - 44 - 30 - (footer.right:GetStringWidth() or 0) - (gaps > 0 and footer.gaps:GetStringWidth() or 0)
+    if (footer.left:GetStringWidth() or 0) > room then footer.left:SetText(parts[2]) end
 
     tabs.items.text:SetText(string.format("%s  %d", L["All items"], #result.items))
     tabs.items.FitWidth(18, 90)
@@ -554,11 +585,11 @@ end
 ----------------------------------------------------------------------------
 
 function Wn.Open(key)
+    -- A plain frame, fine in a fight; the use buttons wait for it to end.
     if not f then build() end
-    if Q.InCombat() and not f:IsShown() then
-        -- Plain frame, fine in a fight; the use buttons wait for it to end.
-    end
     if not f:IsShown() then
+        -- The route starts where the player stands now, not where the bags last changed.
+        Q.Act.Refresh()
         f:SetAlpha(0)
         f:Show()
         API.Fade(f, 1, "FAST")
@@ -580,6 +611,11 @@ function Wn.ShowStep(key)
     Q.PlanView.ScrollTo(key)
 end
 
+function Wn.ShowLog()
+    Wn.Open()
+    Q.LogView.Open(f)
+end
+
 function Wn.ShowItem(id)
     Wn.Open("items")
     Q.ListView.ShowItem(id)
@@ -595,3 +631,4 @@ Q.Listen("IndexProgress", function() if Wn.IsOpen() then Wn.Render() end end)
 Q.Listen("Failed", function() if Wn.IsOpen() then Wn.Render() end end)
 Q.Listen("BankMove", function() if Wn.IsOpen() then Wn.Render() end end)
 Q.Listen("Selling", function() if Wn.IsOpen() then Wn.Render() end end)
+Q.Listen("Gaps", function() if Wn.IsOpen() then Wn.Render() end end)

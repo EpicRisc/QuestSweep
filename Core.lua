@@ -163,12 +163,14 @@ Q.ACCOUNT_DEFAULTS = {
     learned = {},      -- [itemID] = { [questID] = true }: links seen in the live quest log
     counts = {},       -- ["quest:item"] = required count seen in the live quest log
     window = {},       -- point, size
+    gaps = { found = {}, sent = {} },   -- what the quest data doesn't know, see Engine\Gaps.lua
 }
 
 Q.CHAR_DEFAULTS = {
     overrides = {},    -- [itemID] = "keep" | "bank" | "sell" | "delete"
     bank = {},         -- { at = time(), items = { [itemID] = { count, link } } }
     stats = { deleted = 0, banked = 0, sold = 0 },
+    log = {},          -- what was deleted, oldest first: { at, id, count, name, why }
 }
 
 Q.RegisterEvent("ADDON_LOADED", function(_, name)

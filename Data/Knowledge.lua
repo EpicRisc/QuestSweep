@@ -43,6 +43,13 @@ K.uses = {
     [18663] = { note = L["Part of the ritual for the warlocks' Dreadsteed in Dire Maul. Helps other warlocks too."] }, -- J'eevee's Jar
     [18629] = { note = L["Part of the ritual for the warlocks' Dreadsteed in Dire Maul. Helps other warlocks too."] }, -- Black Lodestone
     [18670] = { note = L["Part of the ritual for the warlocks' Dreadsteed in Dire Maul. Helps other warlocks too."] }, -- Xorothian Glyphs
+    [7740] = { note = L["Half of the staff that opens the way to Ironaya in Uldaman."], makes = 7733 }, -- Gni'kiv Medallion
+    [7741] = { note = L["Half of the staff that opens the way to Ironaya in Uldaman."], makes = 7733 }, -- The Shaft of Tsol
+    [7733] = { note = L["Opens the way to Ironaya in Uldaman."] }, -- Staff of Prehistoria
+    [17333] = { note = L["Douses the runes in Molten Core."] }, -- Aqual Quintessence
+    [22754] = { note = L["Douses the runes in Molten Core."] }, -- Eternal Quintessence
+    [19974] = { note = L["Summons Gahz'ranka in Zul'Gurub."] }, -- Mudskunk Lure
+    [19931] = { note = L["Summons a boss at the Edge of Madness in Zul'Gurub."] }, -- Gurubashi Mojo Madness
     [5462] = { note = L["Turns its user into a furbolg for 3 minutes. The last quest of its chain gives a toy that does the same."] }, -- Dartol's Rod of Transformation
 }
 
@@ -92,3 +99,36 @@ for _, id in ipairs({
     14822, 14823, 14827, 14828, 14829, 14832, 14833, 14841, 14844, 14845, 14846,
     14847, 14849, 14860, 14864, 14865, 14866, 14867, 14868, 14869, 14871,
 }) do K.faire[id] = true end
+
+-- Holidays whose quests can be taken only while they last. from and to are the usual days
+-- { month, day }; slack: how many days around them still count, as Blizzard moves them a
+-- little from year to year; events: their IDs in the game's calendar. Checked where a quest
+-- would be sent to its quest giver (Data\Provider.lua, DB.Holiday).
+K.holidays = {
+    winter = { from = { 12, 15 }, to = { 1, 2 }, slack = 2, events = { 141 } },   -- Feast of Winter Veil
+    newyear = { from = { 12, 31 }, to = { 1, 1 }, slack = 1 },
+    lunar = { days = 14, slack = 7, events = { 327 },                               -- Lunar Festival: the Chinese New Year
+        dates = { [2025] = { 1, 29 }, [2026] = { 2, 17 }, [2027] = { 2, 6 }, [2028] = { 1, 26 }, [2029] = { 2, 13 },
+            [2030] = { 2, 3 }, [2031] = { 1, 23 }, [2032] = { 2, 11 }, [2033] = { 1, 31 }, [2034] = { 2, 19 } } },
+    love = { from = { 2, 7 }, to = { 2, 20 }, slack = 5, events = { 335, 423 } },   -- Love is in the Air
+    children = { from = { 5, 1 }, to = { 5, 7 }, slack = 4, events = { 201 } },     -- Children's Week
+    midsummer = { from = { 6, 21 }, to = { 7, 5 }, slack = 3, events = { 341 } },   -- Midsummer Fire Festival
+    harvest = { from = { 9, 27 }, to = { 10, 4 }, slack = 25, events = { 321 } },   -- Harvest Festival: moves a lot
+    hallows = { from = { 10, 18 }, to = { 11, 1 }, slack = 3, events = { 324 } },   -- Hallow's End
+}
+
+-- Which quests belong to them: by QuestieDB's zoneOrSort where a holiday has one of its own,
+-- else quest by quest.
+K.holidaySorts = { [-366] = "lunar", [-369] = "midsummer" }
+K.holidayQuests = {}
+local function holiday(key, ids)
+    for _, id in ipairs(ids) do K.holidayQuests[id] = key end
+end
+holiday("winter", { 6961, 6962, 6963, 6964, 6983, 6984, 7021, 7022, 7023, 7024, 7025, 7042, 7043, 7045, 7061, 7062, 7063,
+    8746, 8762, 8763, 8799, 8827, 8828, 79482, 79483, 79492, 79495 })
+holiday("newyear", { 8860, 8861 })
+holiday("love", { 8897, 8898, 8899, 8900, 8901, 8902, 8903, 8904, 8979, 8980, 8981, 8982, 8983, 8984, 8993,
+    9024, 9025, 9026, 9027, 9028, 9029 })
+holiday("children", { 171, 172, 558, 910, 911, 915, 925, 1468, 1479, 1558, 1687, 1800, 4822, 5502 })
+holiday("harvest", { 8149, 8150 })
+holiday("hallows", { 1657, 1658, 8311, 8312, 8322, 8353, 8354, 8355, 8356, 8357, 8358, 8359, 8360, 8373, 8409 })

@@ -156,8 +156,6 @@ function N.Route(stops)
         Q.Print(L["No way to show the route: install Shortest Path Forever or TomTom."])
         return nil
     end
-    N.active = provider
-    Q.Fire("RouteStarted", provider, stops)
     return provider
 end
 
@@ -167,9 +165,3 @@ function N.Go(spot, title, npc)
     return N.Route({ { spot = spot, name = title, kind = npc and "npc" or "spot", id = npc, quests = {}, handins = {}, takes = {} } })
 end
 
-function N.Cancel()
-    local api = spf()
-    if api and api.Cancel then pcall(api.Cancel, N.OWNER) end
-    clearTomTom()
-    N.active = nil
-end

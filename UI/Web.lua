@@ -1,6 +1,6 @@
--- Web pages for an item: Wowhead's WoW Forever database, in the game's language.
--- The game can't open a browser, so a small box holds the address, picked for
--- Ctrl+C, and closes once it is copied.
+-- Text to copy out of the game, above all web pages for an item: Wowhead's WoW
+-- Forever database, in the game's language. The game can't open a browser, so a
+-- small box holds the address, picked for Ctrl+C, and closes once it is copied.
 
 local _, Q = ...
 if Q.off then return end
@@ -42,11 +42,11 @@ local function build()
     box.title:SetPoint("RIGHT", box.close, "LEFT", -8, 0)
     box.title:SetJustifyH("LEFT")
 
-    -- Read only: whatever is typed, the address comes back, picked again.
+    -- Read only: whatever is typed, the text comes back, picked again.
     box.input = API.Input(box, {
         onChange = function(text, user)
-            if user and box.url and text ~= box.url then
-                box.input:SetText(box.url)
+            if user and box.copy and text ~= box.copy then
+                box.input:SetText(box.copy)
                 box.input:HighlightText()
             end
         end,
@@ -59,23 +59,28 @@ local function build()
         if key == "C" and IsControlKeyDown() then
             C_Timer.After(0.05, function()
                 box:Hide()
-                Q.Print(L["Link copied: paste it in your browser."])
+                Q.Print(box.opts.done)
+                if box.opts.onCopied then Q.Try(box.opts.onCopied) end
             end)
         end
     end)
 
     box.hint = K.Text(box, "small", "LABEL")
     box.hint:SetPoint("TOPLEFT", box.input, "BOTTOMLEFT", 2, -8)
-    box.hint:SetText(L["Ctrl+C copies the link."])
+    box.hint:SetWidth(424)
+    box.hint:SetJustifyH("LEFT")
+    box.hint:SetWordWrap(true)
 end
 
--- Opens the box for an item (kind "item") or a quest (kind "quest").
-function W.Open(kind, id, name)
-    if type(id) ~= "number" then return end
+-- Opens the box with a text to copy. opts: title, hint (under the text), done (the
+-- chat line once it is copied), onCopied.
+function W.Copy(text, opts)
     if not box then build() end
-    box.url = W.URL(kind, id)
-    box.title:SetText(name and ("Wowhead: " .. name) or "Wowhead")
-    box.input:SetText(box.url)
+    box.copy, box.opts = text, opts
+    box.title:SetText(opts.title)
+    box.hint:SetText(opts.hint)
+    box:SetHeight(math.max(110, 96 + math.ceil(box.hint:GetStringHeight() or 14)))
+    box.input:SetText(text)
     box:ClearAllPoints()
     local win = _G.QuestSweepWindow
     if win and win:IsShown() then
@@ -88,4 +93,13 @@ function W.Open(kind, id, name)
     box.input:HighlightText()
 end
 
-function W.Close() if box then box:Hide() end end
+-- Opens the box for an item (kind "item") or a quest (kind "quest").
+function W.Open(kind, id, name)
+    if type(id) ~= "number" then return end
+    W.Copy(W.URL(kind, id), {
+        title = name and ("Wowhead: " .. name) or "Wowhead",
+        hint = L["Ctrl+C copies the link."],
+        done = L["Link copied: paste it in your browser."],
+    })
+end
+
